@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -22,6 +23,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -34,6 +36,7 @@ import { ApiException } from '../common/api.exception';
 import { CreateShoppingProductDto } from './dto/create-shopping-product.dto';
 import { ShoppingProductListDto } from './dto/shopping-product-list.dto';
 import { ShoppingProductRouteParametersDto } from './dto/shopping-product-route-parameters.dto';
+import { ShoppingProductSuggestionQueryDto } from './dto/shopping-product-suggestion-query.dto';
 import { ShoppingProductDto } from './dto/shopping-product.dto';
 import { UpdateShoppingProductDto } from './dto/update-shopping-product.dto';
 import { ShoppingProductsService } from './shopping-products.service';
@@ -68,6 +71,46 @@ export class ShoppingProductsController {
   })
   async listProducts(@Req() request: RequestWithAccessToken): Promise<ShoppingProductList> {
     return this.shoppingProductsService.listProducts(this.getAuthenticatedUserId(request));
+  }
+
+  @Get('suggestions')
+  @ApiOperation({
+    summary: 'List ranked remembered-product suggestions for the authenticated user',
+  })
+  @ApiQuery({
+    name: 'query',
+    required: false,
+    description:
+      'Optional product text. Empty text returns the highest-ranked remembered products. Typed text returns normalized matches, with stronger matches first.',
+    schema: { type: 'string' },
+  })
+  @ZodResponse({
+    status: HttpStatus.OK,
+    description:
+      'Up to 10 owned active remembered products, ranked for the empty or typed add-product field.',
+    type: ShoppingProductListDto,
+  })
+  @ApiOkResponse({
+    description:
+      'Up to 10 owned active remembered products, ranked for the empty or typed add-product field.',
+    type: ShoppingProductListDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Query validation failed.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'The access token is invalid.',
+    type: ApiErrorResponseDto,
+  })
+  async listProductSuggestions(
+    @Req() request: RequestWithAccessToken,
+    @Query() query: ShoppingProductSuggestionQueryDto,
+  ): Promise<ShoppingProductList> {
+    return this.shoppingProductsService.listProductSuggestions(
+      this.getAuthenticatedUserId(request),
+      query.query,
+    );
   }
 
   @Post()

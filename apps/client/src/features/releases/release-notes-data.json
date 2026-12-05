@@ -1,6 +1,12 @@
 {
   "unreleased": {
-    "new": ["quietFirstLaunch", "whatsNewHistory", "deleteAccount", "storeSortingProfiles"],
+    "new": [
+      "quietFirstLaunch",
+      "whatsNewHistory",
+      "deleteAccount",
+      "storeSortingProfiles",
+      "shoppingProductSuggestions"
+    ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },
   "released": [
