@@ -1,10 +1,12 @@
 import {
   addShoppingListItemSchema,
+  createShoppingListSchema,
   shoppingListSchema,
   shoppingListSummaryListSchema,
   shoppingProductListSchema,
   shoppingProductSuggestionQuerySchema,
   type AddShoppingListItem,
+  type CreateShoppingList,
   type ShoppingList,
   type ShoppingListSummaryList,
   type ShoppingProductList,
@@ -25,6 +27,12 @@ export async function listShoppingProductSuggestions(query: string): Promise<Sho
     params: suggestionQuery,
   });
   return shoppingProductListSchema.parse(response.data);
+}
+
+export async function createShoppingList(list: CreateShoppingList): Promise<ShoppingList> {
+  const validatedList = createShoppingListSchema.parse(list);
+  const response = await apiClient.post<unknown>('/shopping/lists', validatedList);
+  return shoppingListSchema.parse(response.data);
 }
 
 export async function addShoppingListItem(

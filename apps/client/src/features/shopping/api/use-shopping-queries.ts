@@ -1,45 +1,94 @@
+import type { ShoppingList } from '@nestra/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AddShoppingListItem } from '@nestra/contracts';
+import { useEffect } from 'react';
 
+import { useAuth } from '@/infrastructure/auth/auth-provider';
 import { logger } from '@/infrastructure/logging/logger';
+import type { ShoppingProductAddPlan } from '../plan-shopping-product-add';
 import {
   addShoppingListItem,
+  createShoppingList,
   listShoppingLists,
   listShoppingProductSuggestions,
 } from './shopping-api';
-import { shoppingQueryKeys } from './shopping-query-keys';
+import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from './shopping-query-keys';
+
+function useShoppingUserId(): string | null {
+  const { user } = useAuth();
+  return user?.id ?? null;
+}
+
+function useDropShoppingQueriesFromOtherAccounts(userId: string | null): void {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    queryClient.removeQueries({
+      predicate: (query) => isShoppingQueryForOtherAccount(query.queryKey, userId),
+    });
+  }, [queryClient, userId]);
+}
 
 export function useShoppingListsQuery() {
+  const userId = useShoppingUserId();
+  useDropShoppingQueriesFromOtherAccounts(userId);
+
   return useQuery({
-    queryKey: shoppingQueryKeys.lists,
+    queryKey: userId === null ? shoppingQueryKeys.signedOutLists : shoppingQueryKeys.lists(userId),
     queryFn: listShoppingLists,
+    enabled: userId !== null,
     refetchOnWindowFocus: true,
   });
 }
 
 export function useShoppingProductSuggestionsQuery(query: string) {
+  const userId = useShoppingUserId();
+  useDropShoppingQueriesFromOtherAccounts(userId);
+
   return useQuery({
-    queryKey: shoppingQueryKeys.suggestions(query),
+    queryKey:
+      userId === null
+        ? shoppingQueryKeys.signedOutSuggestions(query)
+        : shoppingQueryKeys.suggestions(userId, query),
     queryFn: () => listShoppingProductSuggestions(query),
+    enabled: userId !== null,
     refetchOnWindowFocus: true,
   });
 }
 
 export function useAddShoppingListItemMutation() {
   const queryClient = useQueryClient();
+  const userId = useShoppingUserId();
 
   return useMutation({
-    mutationFn: (input: { readonly listId: string; readonly item: AddShoppingListItem }) =>
-      addShoppingListItem(input.listId, input.item),
+    mutationFn: (plan: ShoppingProductAddPlan): Promise<ShoppingList> => addShoppingProduct(plan),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.suggestionsRoot });
-      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.lists });
+      if (userId === null) {
+        return;
+      }
+
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
-    onError: (error: unknown, input) => {
+    onError: async (error: unknown, plan) => {
       logger.error('Shopping-list product could not be added from suggestions', error, {
-        operation: 'addShoppingListItem',
-        listId: input.listId,
+        operation:
+          plan.kind === 'add-to-list' ? 'addShoppingListItem' : 'createShoppingListThenAddItem',
+        ...(plan.kind === 'add-to-list' ? { listId: plan.listId } : {}),
       });
+
+      if (userId === null) {
+        return;
+      }
+
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
   });
+}
+
+async function addShoppingProduct(plan: ShoppingProductAddPlan): Promise<ShoppingList> {
+  if (plan.kind === 'add-to-list') {
+    return addShoppingListItem(plan.listId, plan.item);
+  }
+
+  const createdList = await createShoppingList({ name: plan.listName });
+  return addShoppingListItem(createdList.id, plan.item);
 }

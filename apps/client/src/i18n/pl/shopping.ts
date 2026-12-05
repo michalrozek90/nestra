@@ -5,6 +5,7 @@ export const plShopping = {
   title: 'Zakupy',
   description: 'Dodaj produkt z pamięci albo wpisz nowy.',
   addingToList: 'Dodawanie do listy {{listName}}',
+  defaultListName: 'Lista zakupów',
   addProductLabel: 'Nazwa produktu',
   addProductPlaceholder: 'Na przykład jajka',
   addProductAction: 'Dodaj',
@@ -12,8 +13,7 @@ export const plShopping = {
   suggestionAction: 'Dodaj {{productName}}',
   noRememberedProducts: 'Dodane produkty zostaną zapamiętane na później.',
   noMatches: 'Żaden zapamiętany produkt nie pasuje do tej nazwy.',
-  noListDescription:
-    'Utwórz listę zakupów, zanim dodasz produkt. Podpowiedzi nadal pokazują zapamiętane produkty.',
+  noListDescription: 'Pierwszy dodany produkt zaczyna listę zakupów.',
   loading: 'Wczytywanie podpowiedzi zakupowych',
   errors: {
     listNotFound: 'Ta lista zakupów nie jest już dostępna.',

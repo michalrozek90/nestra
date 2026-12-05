@@ -5,6 +5,7 @@ export const enShopping = {
   title: 'Shopping',
   description: 'Add a product from memory, or type a new one.',
   addingToList: 'Adding to {{listName}}',
+  defaultListName: 'Shopping list',
   addProductLabel: 'Product name',
   addProductPlaceholder: 'For example, eggs',
   addProductAction: 'Add',
@@ -12,8 +13,7 @@ export const enShopping = {
   suggestionAction: 'Add {{productName}}',
   noRememberedProducts: 'Products you add are remembered for next time.',
   noMatches: 'No remembered products match that name.',
-  noListDescription:
-    'Create a shopping list before adding a product. Suggestions still show what you have remembered.',
+  noListDescription: 'The first product you add starts a shopping list.',
   loading: 'Loading shopping suggestions',
   errors: {
     listNotFound: 'That shopping list is no longer available.',

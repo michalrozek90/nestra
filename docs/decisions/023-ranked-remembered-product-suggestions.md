@@ -36,6 +36,8 @@ the normalized name, and the existing list write resolves that name to the remem
 - A product used once today outranks a much larger count once that count is old enough for the divisor.
 - Clients and the API share one ranking function, so the add field and the endpoint cannot drift.
 - Store profiles, row layout, and undo stay outside this ranking.
+- Shopping query keys include the authenticated user id. A session change removes shopping queries that belong to any other account, so one account cannot read another account's cached lists or suggestions.
+- Adding a product when the account has no list creates one shopping list with a default name, then adds the product to it. Free text and a selected suggestion both use that path.
 
 ## Alternatives considered
 

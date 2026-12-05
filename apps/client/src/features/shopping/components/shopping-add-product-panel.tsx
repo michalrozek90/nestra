@@ -1,8 +1,4 @@
-import {
-  resolveShoppingProductAddition,
-  toShoppingComparisonKey,
-  type ShoppingProduct,
-} from '@nestra/contracts';
+import { toShoppingComparisonKey, type ShoppingProduct } from '@nestra/contracts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -18,6 +14,7 @@ import {
   useShoppingListsQuery,
   useShoppingProductSuggestionsQuery,
 } from '../api/use-shopping-queries';
+import { getShoppingAddControls, planShoppingProductAdd } from '../plan-shopping-product-add';
 import { selectLatestShoppingList } from '../select-latest-shopping-list';
 import { getShoppingAddErrorTranslationKey } from '../shopping-add-error';
 import { AddShoppingProductField } from './add-shopping-product-field';
@@ -33,46 +30,48 @@ export function ShoppingAddProductPanel() {
   const targetList =
     listsQuery.data === undefined ? null : selectLatestShoppingList(listsQuery.data);
   const suggestions = suggestionsQuery.data ?? [];
-  const freeTextAddition = resolveShoppingProductAddition({
-    selectedProductId: null,
+  const newListName = t('defaultListName');
+  const addControls = getShoppingAddControls({
+    listsReady: listsQuery.isSuccess,
+    isSubmitting: addItemMutation.isPending,
     draftName,
+    existingListId: targetList?.id ?? null,
+    newListName,
   });
-  const canChangeList = targetList !== null && !addItemMutation.isPending;
 
-  function addItem(item: NonNullable<ReturnType<typeof resolveShoppingProductAddition>>) {
-    if (targetList === null) {
-      return;
-    }
-
-    addItemMutation.mutate(
-      { listId: targetList.id, item },
-      {
-        onSuccess: () => {
-          setDraftName('');
-        },
+  function addPlan(plan: NonNullable<typeof addControls.freeTextPlan>) {
+    addItemMutation.mutate(plan, {
+      onSuccess: () => {
+        setDraftName('');
       },
-    );
+    });
   }
 
   function addFreeText() {
-    if (freeTextAddition === null) {
+    if (!addControls.canAddFreeText || addControls.freeTextPlan === null) {
       return;
     }
 
-    addItem(freeTextAddition);
+    addPlan(addControls.freeTextPlan);
   }
 
   function addSuggestion(productId: string) {
-    const selectedAddition = resolveShoppingProductAddition({
-      selectedProductId: productId,
-      draftName,
-    });
-
-    if (selectedAddition === null) {
+    if (!addControls.canSelectSuggestion) {
       return;
     }
 
-    addItem(selectedAddition);
+    const selectedPlan = planShoppingProductAdd({
+      selectedProductId: productId,
+      draftName,
+      existingListId: targetList?.id ?? null,
+      newListName,
+    });
+
+    if (selectedPlan === null) {
+      return;
+    }
+
+    addPlan(selectedPlan);
   }
 
   const errorMessage = getVisibleErrorMessage({
@@ -101,8 +100,8 @@ export function ShoppingAddProductPanel() {
               addProductAction={t('addProductAction')}
               addProductLabel={t('addProductLabel')}
               addProductPlaceholder={t('addProductPlaceholder')}
-              canAddFreeText={canChangeList && freeTextAddition !== null}
-              canSelectSuggestion={canChangeList}
+              canAddFreeText={addControls.canAddFreeText}
+              canSelectSuggestion={addControls.canSelectSuggestion}
               draftName={draftName}
               emptySuggestionsLabel={getEmptySuggestionsLabel(suggestionQueryText, suggestions, t)}
               isLoadingSuggestions={suggestionsQuery.isPending}
