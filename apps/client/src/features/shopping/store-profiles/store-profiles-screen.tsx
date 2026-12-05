@@ -74,7 +74,14 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
         <IconButton
           accessibilityLabel={t('storeProfiles.back')}
           icon="arrow-left"
-          onPress={() => router.dismissTo('/settings')}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+              return;
+            }
+
+            router.dismissTo('/settings');
+          }}
         />
         <View style={styles.title}>
           <Header title={t('storeProfiles.title')} />
