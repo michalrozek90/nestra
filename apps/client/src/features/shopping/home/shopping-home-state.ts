@@ -2,6 +2,7 @@ import {
   shoppingListNameSchema,
   type ShoppingListItem,
   type ShoppingListSummary,
+  type ShoppingPresetSummary,
 } from '@nestra/contracts';
 import { z } from 'zod';
 
@@ -32,6 +33,17 @@ export function visibleShoppingLists(
   );
 
   return lists.filter((list) => !pendingListIds.has(list.id));
+}
+
+export function visibleShoppingPresets(
+  presets: readonly ShoppingPresetSummary[],
+  pendingRemovals: readonly ShoppingRemoval[],
+): readonly ShoppingPresetSummary[] {
+  const pendingPresetIds = new Set(
+    pendingRemovals.filter((removal) => removal.kind === 'preset').map((removal) => removal.id),
+  );
+
+  return presets.filter((preset) => !pendingPresetIds.has(preset.id));
 }
 
 export function orderedShoppingListItems(

@@ -7,6 +7,7 @@ import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from '../api/shoppi
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
   deleteShoppingList,
+  deleteShoppingPreset,
   fetchShoppingHome,
   fetchShoppingList,
   saveShoppingList,
@@ -86,5 +87,15 @@ function useShoppingListActions(userId: string) {
     });
   }
 
-  return { pendingRemovals, mutation, runCommand, deleteList };
+  function deletePreset(preset: { readonly id: string; readonly name: string }): void {
+    scheduleRemoval({ kind: 'preset', id: preset.id, name: preset.name }, async () => {
+      await deleteShoppingPreset(preset.id);
+      queryClient.setQueryData<ShoppingHome>(shoppingQueryKeys.home(userId), (home) =>
+        home ? { ...home, presets: home.presets.filter((entry) => entry.id !== preset.id) } : home,
+      );
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
+    });
+  }
+
+  return { pendingRemovals, mutation, runCommand, deleteList, deletePreset };
 }

@@ -11,7 +11,8 @@
       "shoppingListStoreOrder",
       "manualShoppingListOrder",
       "shoppingCatalog",
-      "shoppingSwipePurchase"
+      "shoppingSwipePurchase",
+      "shoppingDeleteUndo"
     ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },

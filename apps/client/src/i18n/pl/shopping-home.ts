@@ -26,6 +26,7 @@ export const plShoppingHome = {
   changeStoreOrder: 'Układ sklepu',
   changeManualOrder: 'Ułóż produkty',
   deleteList: 'Usuń listę',
+  deletePreset: 'Usuń szablon',
   createTitle: 'Nowa lista',
   renameTitle: 'Zmień nazwę listy',
   name: 'Nazwa listy',
