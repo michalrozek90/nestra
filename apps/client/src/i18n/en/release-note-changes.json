@@ -4,6 +4,7 @@
   "whatsNewHistory": "Earlier updates are in \"What’s new\" in Settings.",
   "deleteAccount": "You can permanently delete your account in \"Settings\".",
   "shoppingProductSuggestions": "You can now pick a remembered product while adding to a shopping list, with frequent and recent ones first.",
+  "shoppingProductRows": "You can now change a product's quantity on a shopping list with plus and minus.",
   "desktopGoogleAuthentication": "You can sign in with Google now!",
   "slowStartupAuthentication": "Sign-in waits if the start takes a moment.",
   "googleAuthentication": "You can now sign in or create your Nestra account with Google on every supported platform, including the Windows desktop app, while keeping password access available.",
