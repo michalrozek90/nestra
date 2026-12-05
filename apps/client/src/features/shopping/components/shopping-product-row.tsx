@@ -1,11 +1,11 @@
 import type { ShoppingListItem } from '@nestra/contracts';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { IconButton, Text } from 'react-native-paper';
 
 import { sizes, spacing, typography } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 import {
-  SHOPPING_PRODUCT_ROW_HEIGHT_PX,
+  getShoppingProductRowHeightPx,
   nextShoppingListQuantity,
 } from '../shopping-product-row-model';
 
@@ -33,6 +33,7 @@ export function ShoppingProductRow({
   onEdit,
 }: ShoppingProductRowProps) {
   const theme = useNestraTheme();
+  const { fontScale } = useWindowDimensions();
   const canDecrement = nextShoppingListQuantity(item.quantity, 'decrement') !== null;
   const canIncrement = nextShoppingListQuantity(item.quantity, 'increment') !== null;
 
@@ -42,7 +43,7 @@ export function ShoppingProductRow({
         styles.row,
         {
           borderBottomColor: theme.colors.outlineVariant,
-          height: SHOPPING_PRODUCT_ROW_HEIGHT_PX,
+          height: getShoppingProductRowHeightPx(fontScale),
         },
       ]}
     >
@@ -95,8 +96,10 @@ const styles = StyleSheet.create({
   },
   // minWidth 0 lets the single-line name ellipsize inside the row instead of forcing it wider.
   nameButton: {
+    alignSelf: 'stretch',
     flex: 1,
     justifyContent: 'center',
+    minHeight: sizes.minimumTouchTarget,
     minWidth: 0,
     paddingRight: spacing.sm,
   },

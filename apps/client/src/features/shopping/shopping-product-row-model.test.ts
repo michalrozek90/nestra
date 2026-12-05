@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SHOPPING_PRODUCT_ROW_HEIGHT_PX,
+  getShoppingProductRowHeightPx,
   getShoppingProductRowItemLayout,
   nextShoppingListQuantity,
   planShoppingProductEntryUpdate,
@@ -24,11 +25,21 @@ describe('nextShoppingListQuantity', () => {
 describe('shopping product row layout', () => {
   it('gives the maximum list a stable virtualized offset', () => {
     const lastIndex = SHOPPING_LIST_ITEM_LIMIT - 1;
-    expect(getShoppingProductRowItemLayout(null, lastIndex)).toEqual({
+    expect(getShoppingProductRowItemLayout(1, null, lastIndex)).toEqual({
       length: SHOPPING_PRODUCT_ROW_HEIGHT_PX,
       offset: SHOPPING_PRODUCT_ROW_HEIGHT_PX * lastIndex,
       index: lastIndex,
     });
+  });
+
+  it('grows the single-line row with the accessibility text size', () => {
+    expect(getShoppingProductRowHeightPx(2)).toBe(SHOPPING_PRODUCT_ROW_HEIGHT_PX * 2);
+    expect(getShoppingProductRowItemLayout(2, null, 3)).toEqual({
+      length: SHOPPING_PRODUCT_ROW_HEIGHT_PX * 2,
+      offset: SHOPPING_PRODUCT_ROW_HEIGHT_PX * 2 * 3,
+      index: 3,
+    });
+    expect(getShoppingProductRowHeightPx(0)).toBe(SHOPPING_PRODUCT_ROW_HEIGHT_PX);
   });
 
   it('edits the product name in a wrapping field', () => {

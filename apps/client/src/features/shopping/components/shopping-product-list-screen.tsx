@@ -1,7 +1,7 @@
-import type { ShoppingListItem } from '@nestra/contracts';
+import type { ShoppingListItem, UpdateShoppingListItem } from '@nestra/contracts';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
@@ -26,32 +26,36 @@ import {
 import { ShoppingProductEntryEditor } from './shopping-product-entry-editor';
 import { ShoppingProductRow } from './shopping-product-row';
 
+type ShoppingProductNameEdit = {
+  readonly listId: string;
+  readonly itemId: string;
+  readonly name: string;
+};
+
 export function ShoppingProductListScreen() {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
+  const { fontScale } = useWindowDimensions();
   const summariesQuery = useShoppingListSummariesQuery();
   const activeList =
     summariesQuery.data === undefined ? null : selectActiveShoppingList(summariesQuery.data);
   const listQuery = useShoppingListQuery(activeList?.id ?? null);
-  const updateMutation = useUpdateShoppingListItemMutation(activeList?.id ?? null);
+  const updateMutation = useUpdateShoppingListItemMutation();
   const updateInFlightRef = useRef(false);
-  const [editingItem, setEditingItem] = useState<ShoppingListItem | null>(null);
+  const [nameEdit, setNameEdit] = useState<ShoppingProductNameEdit | null>(null);
   const items = listQuery.data?.items ?? [];
   const pendingItemId = updateMutation.isPending
     ? (updateMutation.variables?.itemId ?? null)
     : null;
 
-  function runUpdate(
-    itemId: string,
-    item: { readonly quantity: number } | { readonly name: string },
-  ) {
-    if (updateInFlightRef.current || updateMutation.isPending || activeList === null) {
+  function runUpdate(listId: string, itemId: string, item: UpdateShoppingListItem) {
+    if (updateInFlightRef.current || updateMutation.isPending) {
       return;
     }
 
     updateInFlightRef.current = true;
     updateMutation.mutate(
-      { itemId, item },
+      { listId, itemId, item },
       {
         onSettled: () => {
           updateInFlightRef.current = false;
@@ -67,15 +71,34 @@ export function ShoppingProductListScreen() {
       return;
     }
 
-    runUpdate(item.id, { quantity });
-  }
-
-  function openEditor(item: ShoppingListItem) {
-    if (updateInFlightRef.current || updateMutation.isPending) {
+    if (activeList === null) {
       return;
     }
 
-    setEditingItem(item);
+    runUpdate(activeList.id, item.id, { quantity });
+  }
+
+  function openEditor(item: ShoppingListItem) {
+    if (updateInFlightRef.current || updateMutation.isPending || activeList === null) {
+      return;
+    }
+
+    setNameEdit({
+      listId: activeList.id,
+      itemId: item.id,
+      name: item.name,
+    });
+  }
+
+  function retryVisibleError() {
+    if (!updateMutation.isError) {
+      void summariesQuery.refetch();
+      void listQuery.refetch();
+      return;
+    }
+
+    const failedUpdate = updateMutation.variables;
+    runUpdate(failedUpdate.listId, failedUpdate.itemId, failedUpdate.item);
   }
 
   const errorMessage = getVisibleErrorMessage({
@@ -102,7 +125,7 @@ export function ShoppingProductListScreen() {
       ) : listQuery.isSuccess ? (
         <FlatList
           data={items}
-          getItemLayout={getShoppingProductRowItemLayout}
+          getItemLayout={(data, index) => getShoppingProductRowItemLayout(fontScale, data, index)}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
@@ -140,32 +163,25 @@ export function ShoppingProductListScreen() {
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
             {errorMessage}
           </Text>
-          <Button
-            label={t('retry')}
-            onPress={() => {
-              void summariesQuery.refetch();
-              void listQuery.refetch();
-            }}
-            variant="secondary"
-          />
+          <Button label={t('retry')} onPress={retryVisibleError} variant="secondary" />
         </View>
       )}
-      {editingItem === null ? null : (
+      {nameEdit === null ? null : (
         <ShoppingProductEntryEditor
           cancelLabel={t('cancel')}
           description={t('editDescription')}
           isSaving={updateMutation.isPending}
-          key={editingItem.id}
+          key={`${nameEdit.listId}:${nameEdit.itemId}`}
           nameLabel={t('editNameLabel')}
           onDismiss={() => {
-            setEditingItem(null);
+            setNameEdit(null);
           }}
           onSave={(name) => {
-            const itemId = editingItem.id;
-            setEditingItem(null);
-            runUpdate(itemId, { name });
+            const edit = nameEdit;
+            setNameEdit(null);
+            runUpdate(edit.listId, edit.itemId, { name });
           }}
-          productName={editingItem.name}
+          productName={nameEdit.name}
           saveLabel={t('save')}
           title={t('editTitle')}
           visible

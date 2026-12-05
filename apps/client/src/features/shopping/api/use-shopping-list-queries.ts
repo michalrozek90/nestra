@@ -65,18 +65,16 @@ export function useShoppingListQuery(listId: string | null) {
   });
 }
 
-export function useUpdateShoppingListItemMutation(listId: string | null) {
+export function useUpdateShoppingListItemMutation() {
   const queryClient = useQueryClient();
   const userId = useShoppingUserId();
 
   return useMutation({
-    mutationFn: (input: { readonly itemId: string; readonly item: UpdateShoppingListItem }) => {
-      if (listId === null) {
-        throw new Error('A shopping list is required.');
-      }
-
-      return updateShoppingListItem(listId, input.itemId, input.item);
-    },
+    mutationFn: (input: {
+      readonly listId: string;
+      readonly itemId: string;
+      readonly item: UpdateShoppingListItem;
+    }) => updateShoppingListItem(input.listId, input.itemId, input.item),
     onSuccess: async (list: ShoppingList) => {
       if (userId === null) {
         return;
@@ -90,16 +88,16 @@ export function useUpdateShoppingListItemMutation(listId: string | null) {
     onError: async (error: unknown, input) => {
       logger.error('Shopping-list product could not be updated', error, {
         operation: 'updateShoppingListItem',
-        ...(listId === null ? {} : { listId }),
+        listId: input.listId,
         itemId: input.itemId,
       });
 
-      if (userId === null || listId === null) {
+      if (userId === null) {
         return;
       }
 
       await queryClient.invalidateQueries({
-        queryKey: shoppingListQueryKeys.detail(userId, listId),
+        queryKey: shoppingListQueryKeys.detail(userId, input.listId),
       });
     },
   });

@@ -7,6 +7,14 @@ import {
 
 export const SHOPPING_PRODUCT_ROW_HEIGHT_PX = 64;
 
+export function getShoppingProductRowHeightPx(fontScale: number): number {
+  if (!Number.isFinite(fontScale) || fontScale <= 0) {
+    return SHOPPING_PRODUCT_ROW_HEIGHT_PX;
+  }
+
+  return Math.round(SHOPPING_PRODUCT_ROW_HEIGHT_PX * fontScale);
+}
+
 export const shoppingProductEntryEditor = {
   maxLength: SHOPPING_PRODUCT_NAME_MAX_LENGTH,
   multiline: true,
@@ -27,12 +35,15 @@ export function nextShoppingListQuantity(
 }
 
 export function getShoppingProductRowItemLayout(
+  fontScale: number,
   _data: ArrayLike<unknown> | null | undefined,
   index: number,
 ) {
+  const length = getShoppingProductRowHeightPx(fontScale);
+
   return {
-    length: SHOPPING_PRODUCT_ROW_HEIGHT_PX,
-    offset: SHOPPING_PRODUCT_ROW_HEIGHT_PX * index,
+    length,
+    offset: length * index,
     index,
   };
 }
