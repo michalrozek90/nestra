@@ -7,7 +7,7 @@ import { logger } from '@/infrastructure/logging/logger';
 import type { ShoppingProductAddPlan } from '../plan-shopping-product-add';
 import {
   addShoppingListItem,
-  createShoppingList,
+  addShoppingListItemEnsuringList,
   listShoppingLists,
   listShoppingProductSuggestions,
 } from './shopping-api';
@@ -71,7 +71,7 @@ export function useAddShoppingListItemMutation() {
     onError: async (error: unknown, plan) => {
       logger.error('Shopping-list product could not be added from suggestions', error, {
         operation:
-          plan.kind === 'add-to-list' ? 'addShoppingListItem' : 'createShoppingListThenAddItem',
+          plan.kind === 'add-to-list' ? 'addShoppingListItem' : 'addShoppingListItemEnsuringList',
         ...(plan.kind === 'add-to-list' ? { listId: plan.listId } : {}),
       });
 
@@ -89,6 +89,8 @@ async function addShoppingProduct(plan: ShoppingProductAddPlan): Promise<Shoppin
     return addShoppingListItem(plan.listId, plan.item);
   }
 
-  const createdList = await createShoppingList({ name: plan.listName });
-  return addShoppingListItem(createdList.id, plan.item);
+  return addShoppingListItemEnsuringList({
+    listName: plan.listName,
+    item: plan.item,
+  });
 }

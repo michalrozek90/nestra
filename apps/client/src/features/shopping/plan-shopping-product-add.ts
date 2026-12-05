@@ -7,7 +7,7 @@ export type ShoppingProductAddPlan =
       readonly item: AddShoppingListItem;
     }
   | {
-      readonly kind: 'create-list-then-add';
+      readonly kind: 'ensure-list-and-add';
       readonly listName: string;
       readonly item: AddShoppingListItem;
     };
@@ -29,7 +29,7 @@ export function planShoppingProductAdd(input: {
 
   if (input.existingListId === null) {
     return {
-      kind: 'create-list-then-add',
+      kind: 'ensure-list-and-add',
       listName: input.newListName,
       item,
     };

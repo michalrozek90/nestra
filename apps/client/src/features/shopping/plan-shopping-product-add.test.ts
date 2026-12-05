@@ -16,7 +16,7 @@ describe('planShoppingProductAdd', () => {
         newListName: defaultListName,
       }),
     ).toEqual({
-      kind: 'create-list-then-add',
+      kind: 'ensure-list-and-add',
       listName: defaultListName,
       item: { name: 'eggs' },
     });
@@ -31,7 +31,7 @@ describe('planShoppingProductAdd', () => {
         newListName: defaultListName,
       }),
     ).toEqual({
-      kind: 'create-list-then-add',
+      kind: 'ensure-list-and-add',
       listName: defaultListName,
       item: { productId },
     });
@@ -76,7 +76,7 @@ describe('getShoppingAddControls', () => {
 
     expect(controls.canAddFreeText).toBe(true);
     expect(controls.canSelectSuggestion).toBe(true);
-    expect(controls.freeTextPlan?.kind).toBe('create-list-then-add');
+    expect(controls.freeTextPlan?.kind).toBe('ensure-list-and-add');
   });
 
   it('keeps add disabled until the list query has resolved', () => {

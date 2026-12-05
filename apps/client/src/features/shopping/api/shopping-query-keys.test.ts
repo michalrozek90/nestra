@@ -15,7 +15,7 @@ describe('shopping query account scope', () => {
     expect(shoppingQueryKeys.account(accountA)).toEqual(['shopping', accountA]);
   });
 
-  it('removes the previous account cache when the session changes and on sign-out', () => {
+  it('drops another account cache when mounted shopping queries observe a different user', () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(shoppingQueryKeys.lists(accountA), [{ id: 'list-a' }]);
     queryClient.setQueryData(shoppingQueryKeys.suggestions(accountA, ''), [{ id: 'product-a' }]);

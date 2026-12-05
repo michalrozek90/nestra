@@ -9,8 +9,6 @@ import { toShoppingComparisonKey } from './shopping-text';
 
 export const SHOPPING_PRODUCT_SUGGESTION_LIMIT = 10;
 
-// Multiplier that keeps floor(usageCount * scale / (1 + ageDays)) an integer.
-// Age is the whole UTC days since the latest lastUsedAt, not a spread of older uses.
 export const SHOPPING_PRODUCT_SUGGESTION_RECENCY_SCALE = 1000;
 
 const MILLISECONDS_PER_DAY = 86_400_000;

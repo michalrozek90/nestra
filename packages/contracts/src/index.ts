@@ -111,6 +111,7 @@ export {
   type UpdateShoppingProduct,
 } from './shopping/shopping-product.schema';
 export {
+  addShoppingListItemEnsuringListSchema,
   addShoppingListItemSchema,
   applyShoppingListPresetsSchema,
   createShoppingListFromPresetSchema,
@@ -131,6 +132,7 @@ export {
   updateShoppingListItemSchema,
   updateShoppingListSchema,
   type AddShoppingListItem,
+  type AddShoppingListItemEnsuringList,
   type ApplyShoppingListPresets,
   type CreateShoppingList,
   type CreateShoppingListFromPreset,
