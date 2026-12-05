@@ -58,6 +58,9 @@ function jobSource(jobName, nextJobName) {
 requireText(workflow, '  workflow_dispatch:', 'workflow triggers');
 requireText(workflow, '  push:', 'workflow triggers');
 requireText(workflow, '  pull_request:', 'workflow triggers');
+if (workflow.includes('\n  pull_request_target:')) {
+  fail('workflow must not trigger on pull_request_target.');
+}
 requireText(workflow, '      - closed', 'pull request trigger');
 requireText(workflow, '      - opened', 'pull request trigger');
 requireText(workflow, '      - synchronize', 'pull request trigger');
@@ -71,18 +74,8 @@ requireText(
 const ordinaryPullRequestJob = jobSource('allow-ordinary-pull-request', 'prepare-release-pr');
 requireText(
   ordinaryPullRequestJob,
-  "github.event_name == 'pull_request_target'",
-  'allow-ordinary-pull-request fork event',
-);
-requireText(
-  ordinaryPullRequestJob,
   "github.event_name == 'pull_request'",
   'allow-ordinary-pull-request same-repository event',
-);
-requireText(
-  ordinaryPullRequestJob,
-  'github.event.pull_request.head.repo.full_name != github.repository',
-  'allow-ordinary-pull-request fork restriction',
 );
 requireText(
   ordinaryPullRequestJob,
@@ -103,7 +96,6 @@ requireText(
 if (ordinaryPullRequestJob.includes('actions/checkout')) {
   fail('allow-ordinary-pull-request must not check out pull-request code');
 }
-requireText(workflow, 'pull_request_target:', 'trusted ordinary pull request trigger');
 requireText(releasePleaseConfig, '"always-update": true', 'Release Please candidate refresh');
 
 const prepareJob = jobSource('prepare-release-pr', 'invalidate-stale-release-pr');
