@@ -18,6 +18,7 @@ import { toIsoDateTimeString } from '../common/date-time';
 import { DatabaseConnectionService } from '../database/database-connection.service';
 import { ShoppingCategoryEntity } from './entities/shopping-category.entity';
 import { ShoppingProductEntity } from './entities/shopping-product.entity';
+import { persistShoppingListsContainingProducts } from './shopping-list-store-order';
 import { isShoppingProductNameConflict } from './shopping-product-name-conflict';
 
 @Injectable()
@@ -140,6 +141,8 @@ export class ShoppingProductsService {
         throw this.createProductNotFoundException();
       }
 
+      const previousCategoryId = product.categoryId;
+
       if (productInput.categoryId !== undefined) {
         await this.findAssignableCategory(categoryRepository, userId, productInput.categoryId);
         product.categoryId = productInput.categoryId;
@@ -152,6 +155,11 @@ export class ShoppingProductsService {
 
       try {
         const savedProduct = await productRepository.save(product);
+
+        if (savedProduct.categoryId !== previousCategoryId) {
+          await persistShoppingListsContainingProducts(entityManager, userId, [savedProduct.id]);
+        }
+
         return this.toShoppingProduct(savedProduct);
       } catch (error: unknown) {
         this.rethrowProductWriteError(error);

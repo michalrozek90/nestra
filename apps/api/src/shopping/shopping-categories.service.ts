@@ -18,6 +18,7 @@ import { DatabaseConnectionService } from '../database/database-connection.servi
 import { ShoppingCategoryEntity } from './entities/shopping-category.entity';
 import { ShoppingProductEntity } from './entities/shopping-product.entity';
 import { isShoppingCategoryNameConflict } from './shopping-category-name-conflict';
+import { persistShoppingListsContainingProducts } from './shopping-list-store-order';
 import {
   appendCategoryToOwnedStoreProfiles,
   removeCategoryFromStoreProfiles,
@@ -127,6 +128,10 @@ export class ShoppingCategoriesService {
       // Remembered products move to Other and store-profile rows drop this category
       // before the category row is removed.
       await removeCategoryFromStoreProfiles(entityManager, userId, ownedCategory.id);
+      const movedProducts = await entityManager.getRepository(ShoppingProductEntity).find({
+        where: { userId, categoryId: ownedCategory.id },
+        select: { id: true },
+      });
       await entityManager
         .createQueryBuilder()
         .update(ShoppingProductEntity)
@@ -137,6 +142,11 @@ export class ShoppingCategoriesService {
         .where('user_id = :userId', { userId })
         .andWhere('category_id = :categoryId', { categoryId: ownedCategory.id })
         .execute();
+      await persistShoppingListsContainingProducts(
+        entityManager,
+        userId,
+        movedProducts.map((product) => product.id),
+      );
 
       const deleteResult = await transactionalRepository.delete({
         id: ownedCategory.id,

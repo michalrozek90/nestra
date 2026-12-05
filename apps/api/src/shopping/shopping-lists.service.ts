@@ -26,6 +26,10 @@ import { ShoppingProductEntity } from './entities/shopping-product.entity';
 import { ShoppingStorePreferenceEntity } from './entities/shopping-store-preference.entity';
 import { ShoppingStoreProfileCategoryEntity } from './entities/shopping-store-profile-category.entity';
 import { ShoppingProductsService } from './shopping-products.service';
+import {
+  persistShoppingListStoreOrder,
+  persistShoppingListsWithoutExplicitProfile,
+} from './shopping-list-store-order';
 import { rememberSelectedStoreProfile } from './shopping-store-profile-order';
 import { ShoppingStoreProfilesService } from './shopping-store-profiles.service';
 
@@ -206,6 +210,8 @@ export class ShoppingListsService {
         );
       }
 
+      await persistShoppingListStoreOrder(entityManager, userId, savedList.id);
+
       return this.readOwnedList(
         listRepository,
         itemRepository,
@@ -264,6 +270,14 @@ export class ShoppingListsService {
       }
 
       await listRepository.save(list);
+
+      if (listInput.storeProfileId !== undefined) {
+        await persistShoppingListStoreOrder(entityManager, userId, list.id);
+
+        if (typeof listInput.storeProfileId === 'string') {
+          await persistShoppingListsWithoutExplicitProfile(entityManager, userId);
+        }
+      }
 
       return this.readOwnedList(
         listRepository,
@@ -342,6 +356,7 @@ export class ShoppingListsService {
       const list = await this.lockOwnedList(listRepository, userId, listId);
       const item = await this.lockListItem(itemRepository, list.id, itemId);
       const nextQuantity = itemInput.quantity ?? item.quantity;
+      let movedProductId: string | undefined;
 
       if (itemInput.name === undefined) {
         item.quantity = nextQuantity;
@@ -368,6 +383,7 @@ export class ShoppingListsService {
           if (destinationItem === null) {
             item.productId = product.id;
             item.quantity = nextQuantity;
+            movedProductId = product.id;
             await itemRepository.save(item);
           } else {
             this.applyQuantityMerge(destinationItem, nextQuantity);
@@ -378,6 +394,12 @@ export class ShoppingListsService {
       }
 
       await this.touchOwnedList(listRepository, userId, list.id);
+      await persistShoppingListStoreOrder(
+        entityManager,
+        userId,
+        list.id,
+        movedProductId === undefined ? [] : [movedProductId],
+      );
 
       return this.readOwnedList(
         listRepository,
@@ -515,6 +537,8 @@ export class ShoppingListsService {
       if (applications.length > 0) {
         await this.touchOwnedList(listRepository, userId, list.id);
       }
+
+      await persistShoppingListStoreOrder(entityManager, userId, list.id);
 
       return this.readOwnedList(
         listRepository,
@@ -770,6 +794,7 @@ export class ShoppingListsService {
       new Date(),
     );
     await this.touchOwnedList(listRepository, userId, list.id);
+    await persistShoppingListStoreOrder(entityManager, userId, list.id);
 
     return this.readOwnedList(
       listRepository,
