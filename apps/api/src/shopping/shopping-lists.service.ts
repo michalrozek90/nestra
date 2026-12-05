@@ -5,6 +5,7 @@ import {
   SHOPPING_LIST_QUANTITY_MAX,
   shoppingListNameSchema,
   type AddShoppingListItem,
+  type AddShoppingListItemEnsuringList,
   type ApplyShoppingListPresets,
   type CreateShoppingListFromPreset,
   type ShoppingList,
@@ -289,48 +290,41 @@ export class ShoppingListsService {
     itemInput: AddShoppingListItem,
   ): Promise<ShoppingList> {
     await this.databaseConnectionService.verifyConnection();
-    const quantity = itemInput.quantity ?? 1;
+
+    return this.dataSource.transaction(async (entityManager) =>
+      this.insertOrMergeListItem(entityManager, userId, listId, itemInput),
+    );
+  }
+
+  async addItemEnsuringList(
+    userId: string,
+    input: AddShoppingListItemEnsuringList,
+  ): Promise<ShoppingList> {
+    await this.databaseConnectionService.verifyConnection();
 
     return this.dataSource.transaction(async (entityManager) => {
+      // One lock and one transaction: a failed add leaves no list, and a second
+      // client adds to the list the first client just created.
+      await entityManager.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        'nestra.shopping-lists',
+        userId,
+      ]);
       const listRepository = entityManager.getRepository(ShoppingListEntity);
-      const itemRepository = entityManager.getRepository(ShoppingListItemEntity);
-      const list = await this.lockOwnedList(listRepository, userId, listId);
-      const product = await this.shoppingProductsService.findOrRememberProduct(
-        entityManager,
-        userId,
-        {
-          ...(itemInput.productId === undefined ? {} : { productId: itemInput.productId }),
-          ...(itemInput.name === undefined ? {} : { name: itemInput.name }),
-          ...(itemInput.categoryId === undefined ? {} : { categoryId: itemInput.categoryId }),
-        },
-      );
-      const existingItem = await itemRepository.findOne({
-        where: { listId: list.id, productId: product.id },
-        lock: { mode: 'pessimistic_write' },
+      const latestList = await listRepository.findOne({
+        where: { userId },
+        order: { updatedAt: 'DESC', id: 'ASC' },
       });
+      const list =
+        latestList ??
+        (await listRepository.save(
+          listRepository.create({
+            userId,
+            name: this.parseListName(input.listName),
+            storeProfileId: null,
+          }),
+        ));
 
-      if (existingItem === null) {
-        await this.insertUniqueItem(itemRepository, list.id, product.id, quantity);
-      } else {
-        this.applyQuantityMerge(existingItem, quantity);
-        await itemRepository.save(existingItem);
-      }
-
-      await this.shoppingProductsService.recordShoppingListUsageWithManager(
-        entityManager,
-        userId,
-        product.id,
-        new Date(),
-      );
-      await this.touchOwnedList(listRepository, userId, list.id);
-
-      return this.readOwnedList(
-        listRepository,
-        itemRepository,
-        entityManager.getRepository(ShoppingProductEntity),
-        userId,
-        list.id,
-      );
+      return this.insertOrMergeListItem(entityManager, userId, list.id, input.item);
     });
   }
 
@@ -736,6 +730,54 @@ export class ShoppingListsService {
     }
 
     return item;
+  }
+
+  private async insertOrMergeListItem(
+    entityManager: EntityManager,
+    userId: string,
+    listId: string,
+    itemInput: AddShoppingListItem,
+  ): Promise<ShoppingList> {
+    const quantity = itemInput.quantity ?? 1;
+    const listRepository = entityManager.getRepository(ShoppingListEntity);
+    const itemRepository = entityManager.getRepository(ShoppingListItemEntity);
+    const list = await this.lockOwnedList(listRepository, userId, listId);
+    const product = await this.shoppingProductsService.findOrRememberProduct(
+      entityManager,
+      userId,
+      {
+        ...(itemInput.productId === undefined ? {} : { productId: itemInput.productId }),
+        ...(itemInput.name === undefined ? {} : { name: itemInput.name }),
+        ...(itemInput.categoryId === undefined ? {} : { categoryId: itemInput.categoryId }),
+      },
+    );
+    const existingItem = await itemRepository.findOne({
+      where: { listId: list.id, productId: product.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (existingItem === null) {
+      await this.insertUniqueItem(itemRepository, list.id, product.id, quantity);
+    } else {
+      this.applyQuantityMerge(existingItem, quantity);
+      await itemRepository.save(existingItem);
+    }
+
+    await this.shoppingProductsService.recordShoppingListUsageWithManager(
+      entityManager,
+      userId,
+      product.id,
+      new Date(),
+    );
+    await this.touchOwnedList(listRepository, userId, list.id);
+
+    return this.readOwnedList(
+      listRepository,
+      itemRepository,
+      entityManager.getRepository(ShoppingProductEntity),
+      userId,
+      list.id,
+    );
   }
 
   private async touchOwnedList(

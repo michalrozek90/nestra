@@ -1,14 +1,5 @@
-import { useTranslation } from 'react-i18next';
-
-import { FeaturePlaceholder } from '@/components/feature-placeholder';
+import { ShoppingAddProductPanel } from '@/features/shopping/components/shopping-add-product-panel';
 
 export default function ShoppingScreen() {
-  const { t } = useTranslation('common');
-
-  return (
-    <FeaturePlaceholder
-      description={t('placeholders.futureVersion')}
-      title={t('navigation.shopping')}
-    />
-  );
+  return <ShoppingAddProductPanel />;
 }

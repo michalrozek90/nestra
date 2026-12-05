@@ -32,6 +32,7 @@ import { ZodResponse } from 'nestjs-zod';
 import { JwtAuthGuard, type RequestWithAccessToken } from '../auth';
 import { ApiErrorResponseDto } from '../common/api-error-response.dto';
 import { ApiException } from '../common/api.exception';
+import { AddShoppingListItemEnsuringListDto } from './dto/add-shopping-list-item-ensuring-list.dto';
 import { AddShoppingListItemDto } from './dto/add-shopping-list-item.dto';
 import { ApplyShoppingListPresetsDto } from './dto/apply-shopping-list-presets.dto';
 import { CreateShoppingListFromPresetDto } from './dto/create-shopping-list-from-preset.dto';
@@ -79,6 +80,29 @@ export class ShoppingListsController {
     return this.shoppingListsService.createList(
       this.getAuthenticatedUserId(request),
       listInput.name,
+    );
+  }
+
+  @Post('with-item')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Add a product to the latest owned list, creating that list in the same transaction when none exists',
+  })
+  @ApiBody({ type: AddShoppingListItemEnsuringListDto })
+  @ZodResponse({ status: HttpStatus.OK, type: ShoppingListDto })
+  @ApiOkResponse({ type: ShoppingListDto })
+  @ApiBadRequestResponse({ type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ type: ApiErrorResponseDto })
+  @ApiConflictResponse({ type: ApiErrorResponseDto })
+  async addItemEnsuringList(
+    @Req() request: RequestWithAccessToken,
+    @Body() input: AddShoppingListItemEnsuringListDto,
+  ): Promise<ShoppingList> {
+    return this.shoppingListsService.addItemEnsuringList(
+      this.getAuthenticatedUserId(request),
+      input,
     );
   }
 

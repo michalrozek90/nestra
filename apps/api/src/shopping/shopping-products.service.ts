@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   nextShoppingListUsage,
+  rankRememberedShoppingProducts,
   SHOPPING_OTHER_CATEGORY_ID,
   SHOPPING_PRODUCT_NAME_KEY_MAX_LENGTH,
   shoppingProductNameSchema,
@@ -36,6 +37,25 @@ export class ShoppingProductsService {
     });
 
     return products.map((product) => this.toShoppingProduct(product));
+  }
+
+  async listProductSuggestions(
+    userId: string,
+    query: string | undefined,
+    rankedAt: Date = new Date(),
+  ): Promise<ShoppingProductList> {
+    await this.databaseConnectionService.verifyConnection();
+    const products = await this.shoppingProductRepository.find({
+      where: { userId, archivedAt: IsNull() },
+    });
+
+    return [
+      ...rankRememberedShoppingProducts(
+        products.map((product) => this.toShoppingProduct(product)),
+        query ?? '',
+        rankedAt,
+      ),
+    ];
   }
 
   async createProduct(

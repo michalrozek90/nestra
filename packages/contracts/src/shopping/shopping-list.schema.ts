@@ -102,6 +102,11 @@ export const addShoppingListItemSchema = z
     }
   });
 
+export const addShoppingListItemEnsuringListSchema = z.strictObject({
+  listName: shoppingListNameSchema,
+  item: addShoppingListItemSchema,
+});
+
 export const shoppingListItemSchema = z.strictObject({
   id: z.uuid(),
   productId: z.uuid(),
@@ -137,6 +142,7 @@ export type UpdateShoppingList = z.infer<typeof updateShoppingListSchema>;
 export type ShoppingListRouteParameters = z.infer<typeof shoppingListRouteParametersSchema>;
 export type ShoppingListItemRouteParameters = z.infer<typeof shoppingListItemRouteParametersSchema>;
 export type AddShoppingListItem = z.infer<typeof addShoppingListItemSchema>;
+export type AddShoppingListItemEnsuringList = z.infer<typeof addShoppingListItemEnsuringListSchema>;
 export type UpdateShoppingListItem = z.infer<typeof updateShoppingListItemSchema>;
 export type ApplyShoppingListPresets = z.infer<typeof applyShoppingListPresetsSchema>;
 export type ShoppingListItem = z.infer<typeof shoppingListItemSchema>;

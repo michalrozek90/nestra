@@ -86,6 +86,15 @@ export {
   type UpdateShoppingCategory,
 } from './shopping/shopping-category.schema';
 export {
+  rankRememberedShoppingProducts,
+  resolveShoppingProductAddition,
+  SHOPPING_PRODUCT_SUGGESTION_LIMIT,
+  SHOPPING_PRODUCT_SUGGESTION_RECENCY_SCALE,
+  shoppingProductSuggestionQuerySchema,
+  type ShoppingProductSuggestionCandidate,
+  type ShoppingProductSuggestionQuery,
+} from './shopping/shopping-product-suggestions';
+export {
   createShoppingProductSchema,
   nextShoppingListUsage,
   SHOPPING_PRODUCT_NAME_KEY_MAX_LENGTH,
@@ -102,6 +111,7 @@ export {
   type UpdateShoppingProduct,
 } from './shopping/shopping-product.schema';
 export {
+  addShoppingListItemEnsuringListSchema,
   addShoppingListItemSchema,
   applyShoppingListPresetsSchema,
   createShoppingListFromPresetSchema,
@@ -122,6 +132,7 @@ export {
   updateShoppingListItemSchema,
   updateShoppingListSchema,
   type AddShoppingListItem,
+  type AddShoppingListItemEnsuringList,
   type ApplyShoppingListPresets,
   type CreateShoppingList,
   type CreateShoppingListFromPreset,

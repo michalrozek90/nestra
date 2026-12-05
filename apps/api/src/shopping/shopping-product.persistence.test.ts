@@ -385,4 +385,62 @@ describe('shopping product persistence', { concurrency: false }, () => {
       },
     );
   });
+
+  it('returns owned active suggestions in ranked order', async (testContext) => {
+    if (dataSource === undefined || shoppingProductsService === undefined) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    const otherUserId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    await insertUser(dataSource, otherUserId);
+    const staleFavorite = await shoppingProductsService.createProduct(ownerId, 'Flour', undefined);
+    const recentProduct = await shoppingProductsService.createProduct(ownerId, 'Eggs', undefined);
+    const archivedProduct = await shoppingProductsService.createProduct(ownerId, 'Milk', undefined);
+    const otherUserProduct = await shoppingProductsService.createProduct(
+      otherUserId,
+      'Eggs',
+      undefined,
+    );
+    await shoppingProductsService.archiveProduct(ownerId, archivedProduct.id);
+    await dataSource.query(
+      'UPDATE shopping_products SET usage_count = $1, last_used_at = $2 WHERE id = $3',
+      [100, '2024-01-01T00:00:00.000Z', staleFavorite.id],
+    );
+    await dataSource.query(
+      'UPDATE shopping_products SET usage_count = $1, last_used_at = $2 WHERE id = $3',
+      [1, '2026-12-05T08:00:00.000Z', recentProduct.id],
+    );
+
+    const rankedAt = new Date('2026-12-05T12:00:00.000Z');
+    const suggestions = await shoppingProductsService.listProductSuggestions(
+      ownerId,
+      undefined,
+      rankedAt,
+    );
+    const typedSuggestions = await shoppingProductsService.listProductSuggestions(
+      ownerId,
+      '  egg ',
+      rankedAt,
+    );
+
+    assert.deepEqual(
+      suggestions.map((product) => product.id),
+      [recentProduct.id, staleFavorite.id],
+    );
+    assert.deepEqual(
+      typedSuggestions.map((product) => product.id),
+      [recentProduct.id],
+    );
+    assert.equal(
+      suggestions.some((product) => product.id === otherUserProduct.id),
+      false,
+    );
+    assert.equal(
+      suggestions.some((product) => product.id === archivedProduct.id),
+      false,
+    );
+  });
 });

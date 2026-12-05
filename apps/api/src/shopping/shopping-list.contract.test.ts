@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  addShoppingListItemEnsuringListSchema,
   addShoppingListItemSchema,
   applyShoppingListPresetsSchema,
   createShoppingListFromPresetSchema,
@@ -41,6 +42,18 @@ describe('shopping list contracts', () => {
     );
     assert.equal(SHOPPING_LIST_ITEM_LIMIT, 250);
     assert.equal(SHOPPING_LIST_PRESET_APPLICATION_LIMIT, 20);
+  });
+
+  it('accepts a first product together with the list name', () => {
+    const parsed = addShoppingListItemEnsuringListSchema.safeParse({
+      listName: '  Shopping   list ',
+      item: { name: 'Eggs' },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.listName, 'Shopping list');
+      assert.deepEqual(parsed.data.item, { name: 'Eggs' });
+    }
   });
 
   it('accepts repeated presets and rejects an empty application', () => {

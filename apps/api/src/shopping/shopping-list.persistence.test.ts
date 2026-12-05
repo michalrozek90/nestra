@@ -186,6 +186,41 @@ describe('shopping list persistence', { concurrency: false }, () => {
     );
   });
 
+  it('shares one list when two first products are added together', async (testContext) => {
+    if (dataSource === undefined || shoppingListsService === undefined) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    const [eggsList, milkList] = await Promise.all([
+      shoppingListsService.addItemEnsuringList(ownerId, {
+        listName: 'Shopping list',
+        item: { name: 'Eggs' },
+      }),
+      shoppingListsService.addItemEnsuringList(ownerId, {
+        listName: 'Other list',
+        item: { name: 'Milk' },
+      }),
+    ]);
+    assert.equal(eggsList.id, milkList.id);
+
+    const lists = await shoppingListsService.listLists(ownerId);
+    assert.equal(lists.length, 1);
+    const storedList = await shoppingListsService.getList(ownerId, eggsList.id);
+    assert.equal(storedList.items.length, 2);
+
+    const nextAdd = await shoppingListsService.addItemEnsuringList(ownerId, {
+      listName: 'Ignored name',
+      item: { name: 'Bread' },
+    });
+    assert.equal(nextAdd.id, eggsList.id);
+    assert.equal(nextAdd.name, storedList.name);
+    assert.equal(nextAdd.items.length, 3);
+    assert.equal((await shoppingListsService.listLists(ownerId)).length, 1);
+  });
+
   it('merges a repeated product by quantity and records one usage per addition', async (testContext) => {
     if (
       dataSource === undefined ||
