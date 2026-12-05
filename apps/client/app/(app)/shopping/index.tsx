@@ -1,5 +1,9 @@
-import { ShoppingLandingScreen } from '@/features/shopping/components/shopping-landing-screen';
+import { useAuth } from '@/infrastructure/auth/auth-provider';
+
+import { ShoppingHomeScreen } from '@/features/shopping/home/shopping-home-screen';
 
 export default function ShoppingScreen() {
-  return <ShoppingLandingScreen />;
+  const { user } = useAuth();
+
+  return user ? <ShoppingHomeScreen key={user.id} userId={user.id} /> : null;
 }
