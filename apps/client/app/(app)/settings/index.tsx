@@ -143,6 +143,11 @@ export default function SettingsScreen() {
         onPress={() => router.push('/settings/store-sorting-profiles')}
         title={t('storeProfiles.title')}
       />
+      <SettingsRow
+        description={t('shoppingCatalog.entryDescription')}
+        onPress={() => router.push('/settings/shopping-catalog')}
+        title={t('shoppingCatalog.title')}
+      />
 
       <View style={styles.section}>
         <SectionHeader title={t('sections.whatsNew')} />
