@@ -1,5 +1,6 @@
 name: Release Please
 
+# Fork PRs would need repository or organization policy to allow pull_request_target if it returns.
 on:
   workflow_dispatch:
   push:
@@ -8,13 +9,6 @@ on:
   pull_request:
     types:
       - closed
-      - opened
-      - reopened
-      - synchronize
-    branches:
-      - main
-  pull_request_target:
-    types:
       - opened
       - reopened
       - synchronize
@@ -36,12 +30,10 @@ jobs:
   allow-ordinary-pull-request:
     name: Mark ordinary PR for current-main protection
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.action != 'closed' &&
       github.event.pull_request.head.ref != 'release-please--branches--main--components--nestra' &&
-      ((github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository) ||
-       (github.event_name == 'pull_request_target' &&
-        github.event.pull_request.head.repo.full_name != github.repository))
+      github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       statuses: write
     runs-on: ubuntu-latest
