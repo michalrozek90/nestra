@@ -71,6 +71,7 @@ function translationKeyForErrorCode(errorCode: ApiErrorCode): ShoppingAddErrorTr
     case 'SHOPPING_PRODUCT_NAME_ALREADY_EXISTS':
     case 'SHOPPING_PRODUCT_NOT_FOUND':
     case 'SHOPPING_STORE_PROFILE_NOT_FOUND':
+    case 'SHOPPING_LIST_ORDER_NOT_MANUAL':
       return 'errors.unexpected';
   }
 }

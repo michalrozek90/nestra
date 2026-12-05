@@ -1,4 +1,4 @@
-import { SHOPPING_LIST_NAME_MAX_LENGTH } from '@nestra/contracts';
+import { SHOPPING_LIST_NAME_MAX_LENGTH, type ShoppingListSortMode } from '@nestra/contracts';
 import {
   Check,
   Column,
@@ -16,6 +16,7 @@ import {
     AND name = btrim(name)
     AND name !~ '[[:space:]]{2,}'`,
 )
+@Check('shopping_lists_sort_mode_check', `sort_mode IN ('store_profile', 'manual')`)
 export class ShoppingListEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -33,6 +34,9 @@ export class ShoppingListEntity {
     onDelete: 'SET NULL',
   })
   storeProfileId!: string | null;
+
+  @Column({ name: 'sort_mode', type: 'varchar', length: 20, default: 'store_profile' })
+  sortMode!: ShoppingListSortMode;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

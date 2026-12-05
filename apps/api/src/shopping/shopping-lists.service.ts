@@ -8,6 +8,7 @@ import {
   type AddShoppingListItemEnsuringList,
   type ApplyShoppingListPresets,
   type CreateShoppingListFromPreset,
+  type ReplaceShoppingListOrder,
   type ShoppingList,
   type ShoppingListSummaryList,
   type UpdateShoppingList,
@@ -25,11 +26,12 @@ import { ShoppingPresetEntity } from './entities/shopping-preset.entity';
 import { ShoppingProductEntity } from './entities/shopping-product.entity';
 import { ShoppingStorePreferenceEntity } from './entities/shopping-store-preference.entity';
 import { ShoppingStoreProfileCategoryEntity } from './entities/shopping-store-profile-category.entity';
-import { ShoppingProductsService } from './shopping-products.service';
 import {
-  persistShoppingListStoreOrder,
-  persistShoppingListsWithoutExplicitProfile,
-} from './shopping-list-store-order';
+  persistShoppingListPositions,
+  persistStoreCategoryOrder,
+} from './shopping-list-manual-order';
+import { ShoppingProductsService } from './shopping-products.service';
+import { persistShoppingListStoreOrder } from './shopping-list-store-order';
 import { rememberSelectedStoreProfile } from './shopping-store-profile-order';
 import { ShoppingStoreProfilesService } from './shopping-store-profiles.service';
 
@@ -74,6 +76,7 @@ export class ShoppingListsService {
       id: list.id,
       name: list.name,
       storeProfileId: list.storeProfileId,
+      sortMode: list.sortMode,
       itemCount: Number(itemCountByListId.get(list.id) ?? 0),
       createdAt: toIsoDateTimeString(list.createdAt),
       updatedAt: toIsoDateTimeString(list.updatedAt),
@@ -87,6 +90,7 @@ export class ShoppingListsService {
         userId,
         name: this.parseListName(name),
         storeProfileId: null,
+        sortMode: 'store_profile',
       }),
     );
 
@@ -161,6 +165,7 @@ export class ShoppingListsService {
           userId,
           name: this.parseListName(listInput.name ?? preset.name),
           storeProfileId: resolvedProfileId,
+          sortMode: 'store_profile',
         }),
       );
       const productIds = entries.map((entry) => entry.productId);
@@ -258,6 +263,10 @@ export class ShoppingListsService {
 
       const listRepository = entityManager.getRepository(ShoppingListEntity);
       const list = await this.lockOwnedList(listRepository, userId, listId);
+      const enteredStoreMode =
+        listInput.sortMode === 'store_profile' && list.sortMode !== 'store_profile';
+      const profileChanged =
+        listInput.storeProfileId !== undefined && listInput.storeProfileId !== list.storeProfileId;
 
       if (normalizedName !== undefined) {
         list.name = normalizedName;
@@ -269,14 +278,17 @@ export class ShoppingListsService {
         list.storeProfileId = listInput.storeProfileId;
       }
 
+      if (listInput.sortMode !== undefined) {
+        list.sortMode = listInput.sortMode;
+      }
+
       await listRepository.save(list);
 
-      if (listInput.storeProfileId !== undefined) {
-        await persistShoppingListStoreOrder(entityManager, userId, list.id);
-
-        if (typeof listInput.storeProfileId === 'string') {
-          await persistShoppingListsWithoutExplicitProfile(entityManager, userId);
-        }
+      if (
+        list.sortMode === 'store_profile' &&
+        (enteredStoreMode || (profileChanged && listInput.sortMode !== 'manual'))
+      ) {
+        await persistStoreCategoryOrder(entityManager, userId, list.id, list.storeProfileId);
       }
 
       return this.readOwnedList(
@@ -485,7 +497,7 @@ export class ShoppingListsService {
         throw this.createItemLimitException();
       }
 
-      if (newProductIds.length > 0 && list.storeProfileId !== null) {
+      if (newProductIds.length > 0 && list.storeProfileId !== null && list.sortMode !== 'manual') {
         await this.insertProductsInProfileOrder(
           entityManager,
           itemRepository,
@@ -542,6 +554,63 @@ export class ShoppingListsService {
       }
 
       await persistShoppingListStoreOrder(entityManager, userId, list.id);
+
+      return this.readOwnedList(
+        listRepository,
+        itemRepository,
+        entityManager.getRepository(ShoppingProductEntity),
+        userId,
+        list.id,
+      );
+    });
+  }
+
+  async replaceManualOrder(
+    userId: string,
+    listId: string,
+    order: ReplaceShoppingListOrder,
+  ): Promise<ShoppingList> {
+    await this.databaseConnectionService.verifyConnection();
+
+    return this.dataSource.transaction(async (entityManager) => {
+      const listRepository = entityManager.getRepository(ShoppingListEntity);
+      const itemRepository = entityManager.getRepository(ShoppingListItemEntity);
+      const list = await this.lockOwnedList(listRepository, userId, listId);
+
+      if (list.sortMode !== 'manual') {
+        throw new ApiException(
+          'SHOPPING_LIST_ORDER_NOT_MANUAL',
+          'Products can be reordered only while the shopping list uses manual sorting.',
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      const items = await itemRepository.find({
+        where: { listId: list.id },
+        order: { position: 'ASC', id: 'ASC' },
+      });
+      const currentIds = items.map((item) => item.id);
+      const nextIds = [...order.itemIds];
+      const currentIdSet = new Set(currentIds);
+
+      if (
+        nextIds.length !== currentIds.length ||
+        new Set(nextIds).size !== nextIds.length ||
+        nextIds.some((itemId) => !currentIdSet.has(itemId))
+      ) {
+        throw new ApiException(
+          'VALIDATION_FAILED',
+          'The manual order must include each product on the list once.',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const orderChanged = nextIds.some((itemId, index) => itemId !== currentIds[index]);
+
+      if (orderChanged) {
+        await persistShoppingListPositions(entityManager, list.id, nextIds);
+        await this.touchOwnedList(listRepository, userId, list.id);
+      }
 
       return this.readOwnedList(
         listRepository,
@@ -936,6 +1005,7 @@ export class ShoppingListsService {
       id: list.id,
       name: list.name,
       storeProfileId: list.storeProfileId,
+      sortMode: list.sortMode,
       items,
       createdAt: toIsoDateTimeString(list.createdAt),
       updatedAt: toIsoDateTimeString(list.updatedAt),

@@ -18,6 +18,7 @@ function list(id: string, itemCount: number): ShoppingListSummary {
     id,
     name: id === listId ? 'Groceries' : 'Empty week',
     storeProfileId: null,
+    sortMode: 'store_profile',
     itemCount,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

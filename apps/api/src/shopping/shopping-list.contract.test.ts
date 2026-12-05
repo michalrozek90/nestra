@@ -11,6 +11,7 @@ import {
   SHOPPING_LIST_PRESET_APPLICATION_LIMIT,
   shoppingListNameSchema,
   updateShoppingListItemSchema,
+  updateShoppingListSchema,
 } from '@nestra/contracts';
 
 describe('shopping list contracts', () => {
@@ -78,6 +79,13 @@ describe('shopping list contracts', () => {
       }).success,
       false,
     );
+  });
+
+  it('accepts a sort mode change and rejects an empty list update', () => {
+    assert.equal(updateShoppingListSchema.safeParse({ sortMode: 'manual' }).success, true);
+    assert.equal(updateShoppingListSchema.safeParse({ sortMode: 'store_profile' }).success, true);
+    assert.equal(updateShoppingListSchema.safeParse({}).success, false);
+    assert.equal(updateShoppingListSchema.safeParse({ sortMode: 'custom' }).success, false);
   });
 
   it('accepts a list-row quantity or name change and rejects an empty edit', () => {
