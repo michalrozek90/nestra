@@ -4,14 +4,17 @@ import type {
   ShoppingPresetEntry,
   UpdateShoppingPreset,
 } from '@nestra/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { z } from 'zod';
 
 import { logger } from '@/infrastructure/logging/logger';
 
 import { shoppingQueryKeys } from '../api/shopping-query-keys';
-import { fetchStoreProfiles } from '../store-profiles/store-profiles-api';
+import {
+  fetchStoreProfiles,
+  type StoreProfilesSnapshot,
+} from '../store-profiles/store-profiles-api';
 import type { ShoppingRemoval } from '../undo/shopping-undo-queue';
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
@@ -29,10 +32,41 @@ import {
 } from './preset-api';
 import { rememberShoppingProductForPreset } from './remember-preset-product';
 
-const shoppingPresetOrderRoot = 'shopping-preset-order';
+type ShoppingPresetCatalogSnapshot = {
+  readonly preset: ShoppingPreset;
+  readonly profiles: StoreProfilesSnapshot;
+};
 
-function shoppingPresetOrderKey(userId: string, presetId: string) {
-  return [shoppingPresetOrderRoot, userId, presetId] as const;
+function readCachedShoppingPreset(
+  queryClient: QueryClient,
+  userId: string,
+  presetId: string,
+): ShoppingPreset | undefined {
+  const cachedPreset = queryClient.getQueryData<ShoppingPreset>(
+    shoppingQueryKeys.preset(userId, presetId),
+  );
+
+  if (cachedPreset !== undefined) {
+    return cachedPreset;
+  }
+
+  return queryClient.getQueryData<ShoppingPresetCatalogSnapshot>(
+    shoppingQueryKeys.presetCatalog(userId, presetId),
+  )?.preset;
+}
+
+function writeCachedShoppingPreset(
+  queryClient: QueryClient,
+  userId: string,
+  presetId: string,
+  preset: ShoppingPreset,
+): void {
+  queryClient.setQueryData(shoppingQueryKeys.preset(userId, presetId), preset);
+  queryClient.setQueryData(
+    shoppingQueryKeys.presetCatalog(userId, presetId),
+    (current: ShoppingPresetCatalogSnapshot | undefined) =>
+      current === undefined ? current : { ...current, preset },
+  );
 }
 
 export function isShoppingPresetId(presetId: string): boolean {
@@ -52,20 +86,25 @@ export function useShoppingPresetQuery(userId: string, presetId: string) {
 
 export function useShoppingPresetCatalogQuery(userId: string, presetId: string) {
   const isPresetIdValid = isShoppingPresetId(presetId);
-  const queryKey = shoppingPresetOrderKey(userId, presetId);
+  const queryKey = shoppingQueryKeys.presetCatalog(userId, presetId);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     queryClient.removeQueries({
       predicate: (query) => {
-        const [root, accountId] = query.queryKey;
+        const key = query.queryKey;
 
-        return root === shoppingPresetOrderRoot && accountId !== userId;
+        return (
+          key[0] === 'shopping' &&
+          key[3] === 'preset' &&
+          key[5] === 'catalog' &&
+          key[1] !== userId
+        );
       },
     });
   }, [queryClient, userId]);
 
-  return useQuery({
+  const catalogQuery = useQuery({
     queryKey,
     enabled: isPresetIdValid,
     queryFn: async ({ signal }) => {
@@ -78,6 +117,18 @@ export function useShoppingPresetCatalogQuery(userId: string, presetId: string) 
     },
     refetchOnWindowFocus: true,
   });
+
+  useEffect(() => {
+    const preset = catalogQuery.data?.preset;
+
+    if (preset === undefined) {
+      return;
+    }
+
+    queryClient.setQueryData(shoppingQueryKeys.preset(userId, presetId), preset);
+  }, [catalogQuery.data, presetId, queryClient, userId]);
+
+  return catalogQuery;
 }
 
 export function useUpdateShoppingPresetMutation(userId: string) {
@@ -87,12 +138,7 @@ export function useUpdateShoppingPresetMutation(userId: string) {
     mutationFn: (input: { readonly presetId: string; readonly patch: UpdateShoppingPreset }) =>
       updateShoppingPreset(input.presetId, input.patch),
     onSuccess: async (preset: ShoppingPreset) => {
-      queryClient.setQueryData(shoppingQueryKeys.preset(userId, preset.id), preset);
-      queryClient.setQueryData(
-        shoppingPresetOrderKey(userId, preset.id),
-        (current: { readonly preset: ShoppingPreset; readonly profiles: unknown } | undefined) =>
-          current === undefined ? current : { ...current, preset },
-      );
+      writeCachedShoppingPreset(queryClient, userId, preset.id, preset);
       await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
     onError: (error: unknown, input) => {
@@ -117,12 +163,7 @@ export function useReplaceShoppingPresetEntriesMutation(userId: string) {
       return replaceShoppingPresetEntries(input.presetId, { entries: input.entries });
     },
     onSuccess: async (preset: ShoppingPreset) => {
-      queryClient.setQueryData(shoppingQueryKeys.preset(userId, preset.id), preset);
-      queryClient.setQueryData(
-        shoppingPresetOrderKey(userId, preset.id),
-        (current: { readonly preset: ShoppingPreset; readonly profiles: unknown } | undefined) =>
-          current === undefined ? current : { ...current, preset },
-      );
+      writeCachedShoppingPreset(queryClient, userId, preset.id, preset);
       await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
     onError: (error: unknown, input) => {
@@ -140,9 +181,7 @@ export function useAddShoppingPresetProductMutation(userId: string, presetId: st
 
   return useMutation({
     mutationFn: async (item: AddShoppingListItem) => {
-      const preset = queryClient.getQueryData<ShoppingPreset>(
-        shoppingQueryKeys.preset(userId, presetId),
-      );
+      const preset = readCachedShoppingPreset(queryClient, userId, presetId);
 
       if (preset === undefined) {
         throw new Error('The shopping preset is not loaded.');
@@ -167,9 +206,7 @@ export function useShoppingPresetEntryEditor(userId: string, presetId: string) {
       readonly name: string;
       readonly quantity: number;
     }) => {
-      const preset = queryClient.getQueryData<ShoppingPreset>(
-        shoppingQueryKeys.preset(userId, presetId),
-      );
+      const preset = readCachedShoppingPreset(queryClient, userId, presetId);
 
       if (preset === undefined) {
         throw new Error('The shopping preset is not loaded.');
@@ -195,9 +232,7 @@ export function useShoppingPresetQuantityMutation(userId: string, presetId: stri
   return {
     replaceMutation,
     changeQuantity(entryId: string, quantity: number) {
-      const preset = queryClient.getQueryData<ShoppingPreset>(
-        shoppingQueryKeys.preset(userId, presetId),
-      );
+      const preset = readCachedShoppingPreset(queryClient, userId, presetId);
 
       if (preset === undefined || replaceMutation.isPending) {
         return;
@@ -217,15 +252,13 @@ export function useShoppingPresetEntryRemoval(userId: string, presetId: string) 
     scheduleRemoval(
       { kind: 'preset-entry', containerId: presetId, id: entry.id, name: entry.name },
       async () => {
-        const cachedPreset = queryClient.getQueryData<ShoppingPreset>(
-          shoppingQueryKeys.preset(userId, presetId),
-        );
         const preset =
-          cachedPreset ?? (await fetchShoppingPreset(presetId, new AbortController().signal));
+          readCachedShoppingPreset(queryClient, userId, presetId) ??
+          (await fetchShoppingPreset(presetId, new AbortController().signal));
         const entries = presetEntriesAfterRemove(preset.entries, entry.id);
         const updated = await replaceShoppingPresetEntries(presetId, { entries });
 
-        queryClient.setQueryData(shoppingQueryKeys.preset(userId, presetId), updated);
+        writeCachedShoppingPreset(queryClient, userId, presetId, updated);
         await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
       },
     );
@@ -270,6 +303,7 @@ export function useShoppingPresetHomeMutations(userId: string) {
     scheduleRemoval({ kind: 'preset', id: preset.id, name: preset.name }, async () => {
       await deleteShoppingPreset(preset.id);
       queryClient.removeQueries({ queryKey: shoppingQueryKeys.preset(userId, preset.id) });
+      queryClient.removeQueries({ queryKey: shoppingQueryKeys.presetCatalog(userId, preset.id) });
       await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     });
   }

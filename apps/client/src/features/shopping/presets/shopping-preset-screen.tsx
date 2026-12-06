@@ -173,19 +173,22 @@ export function ShoppingPresetScreen({
           ) : null}
         </View>
       ) : null}
-      {preset && visibleEntries.length === 0 && !isAddingProduct ? (
+      {preset && visibleEntries.length === 0 ? (
         <View style={styles.section}>
-          <EmptyState description={t('emptyDescription')} title={t('emptyTitle')} />
-          <Button label={t('emptyAddProduct')} onPress={() => setIsAddingProduct(true)} />
+          {isAddingProduct ? (
+            <ShoppingPresetAddProductSection
+              presetId={preset.id}
+              presetName={preset.name}
+              showHeader={false}
+              userId={userId}
+            />
+          ) : (
+            <>
+              <EmptyState description={t('emptyDescription')} title={t('emptyTitle')} />
+              <Button label={t('emptyAddProduct')} onPress={() => setIsAddingProduct(true)} />
+            </>
+          )}
         </View>
-      ) : null}
-      {preset && isAddingProduct ? (
-        <ShoppingPresetAddProductSection
-          presetId={preset.id}
-          presetName={preset.name}
-          showHeader={false}
-          userId={userId}
-        />
       ) : null}
       {preset && visibleEntries.length > 0 ? (
         <FlatList
