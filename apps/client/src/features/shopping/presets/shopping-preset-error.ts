@@ -3,8 +3,10 @@ import { isAxiosError } from 'axios';
 
 export type ShoppingPresetErrorTranslationKey =
   | 'errors.presetNotFound'
+  | 'errors.listNotFound'
   | 'errors.presetLimitReached'
   | 'errors.presetEntryLimitReached'
+  | 'errors.listTooLargeForPreset'
   | 'errors.validationFailed'
   | 'errors.serviceUnavailable'
   | 'errors.unexpected';
@@ -33,6 +35,8 @@ function translationKeyForErrorCode(errorCode: ApiErrorCode): ShoppingPresetErro
   switch (errorCode) {
     case 'SHOPPING_PRESET_NOT_FOUND':
       return 'errors.presetNotFound';
+    case 'SHOPPING_LIST_NOT_FOUND':
+      return 'errors.listNotFound';
     case 'SHOPPING_PRESET_LIMIT_REACHED':
       return 'errors.presetLimitReached';
     case 'SHOPPING_PRESET_ENTRY_LIMIT_REACHED':

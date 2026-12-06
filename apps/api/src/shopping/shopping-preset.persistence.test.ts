@@ -280,6 +280,104 @@ describe('shopping preset persistence', { concurrency: false }, () => {
     );
   });
 
+  it('saves a shopping list as a preset without changing the list or usage counts', async (testContext) => {
+    if (
+      dataSource === undefined ||
+      shoppingListsService === undefined ||
+      shoppingPresetsService === undefined ||
+      shoppingProductsService === undefined ||
+      shoppingStoreProfilesService === undefined
+    ) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    const milk = await shoppingProductsService.createProduct(ownerId, 'Milk', undefined);
+    const bread = await shoppingProductsService.createProduct(ownerId, 'Bread', undefined);
+    const profile = await shoppingStoreProfilesService.createProfile(ownerId, 'Lidl');
+    const list = await shoppingListsService.createList(ownerId, 'Saturday');
+    await shoppingListsService.updateList(ownerId, list.id, { storeProfileId: profile.id });
+    const withMilk = await shoppingListsService.addItem(ownerId, list.id, {
+      productId: milk.id,
+      quantity: 2,
+    });
+    const populated = await shoppingListsService.addItem(ownerId, list.id, {
+      productId: bread.id,
+      quantity: 1,
+    });
+
+    const savedPreset = await shoppingPresetsService.createPresetFromList(ownerId, {
+      listId: list.id,
+      name: '  List   preset ',
+    });
+
+    assert.equal(savedPreset.name, 'List preset');
+    assert.equal(savedPreset.storeProfileId, profile.id);
+    assert.deepEqual(
+      savedPreset.entries.map((entry) => ({
+        productId: entry.productId,
+        quantity: entry.quantity,
+        position: entry.position,
+      })),
+      [
+        { productId: milk.id, quantity: 2, position: 0 },
+        { productId: bread.id, quantity: 1, position: 1 },
+      ],
+    );
+
+    const listAfterSave = await shoppingListsService.getList(ownerId, list.id);
+    assert.equal(listAfterSave.items.length, populated.items.length);
+    assert.equal(listAfterSave.items[0]?.quantity, withMilk.items[0]?.quantity);
+    assert.deepEqual(
+      listAfterSave.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      populated.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+    );
+
+    const usage = await shoppingProductsService.listProducts(ownerId);
+    assert.equal(usage.find((product) => product.id === milk.id)?.usageCount, 0);
+    assert.equal(usage.find((product) => product.id === bread.id)?.usageCount, 0);
+
+    await shoppingListsService.updateItem(ownerId, list.id, populated.items[1]?.id ?? '', {
+      quantity: 9,
+    });
+    const presetAfterListEdit = await shoppingPresetsService.getPreset(ownerId, savedPreset.id);
+    assert.equal(presetAfterListEdit.entries[1]?.quantity, 1);
+  });
+
+  it('rejects saving a list with more than 150 products as a preset', async (testContext) => {
+    if (
+      dataSource === undefined ||
+      shoppingListsService === undefined ||
+      shoppingPresetsService === undefined ||
+      shoppingProductsService === undefined
+    ) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    const list = await shoppingListsService.createList(ownerId, 'Huge');
+    const products = [];
+
+    for (let index = 0; index < SHOPPING_PRESET_ENTRY_LIMIT + 1; index += 1) {
+      const product = await shoppingProductsService.createProduct(ownerId, `P ${index}`, undefined);
+      products.push(product);
+      await shoppingListsService.addItem(ownerId, list.id, { productId: product.id, quantity: 1 });
+    }
+
+    await assert.rejects(
+      shoppingPresetsService.createPresetFromList(ownerId, { listId: list.id, name: 'Too big' }),
+      (error: unknown) => {
+        assertApiException(error, 'SHOPPING_PRESET_ENTRY_LIMIT_REACHED', 409);
+        return true;
+      },
+    );
+    assert.equal((await shoppingPresetsService.listPresets(ownerId)).length, 0);
+  });
+
   it('enforces the preset and entry limits without dropping a saved snapshot', async (testContext) => {
     if (shoppingPresetsService === undefined || shoppingProductsService === undefined) {
       testContext.skip('Postgres is unavailable for persistence tests');

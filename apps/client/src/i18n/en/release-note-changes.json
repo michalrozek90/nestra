@@ -13,6 +13,7 @@
   "shoppingProductRows": "You can now change a product's quantity on a shopping list with plus and minus.",
   "shoppingSwipePurchase": "You can swipe shopping-list products as bought and undo several at once.",
   "shoppingPresets": "You can create, edit, and delete shopping presets with undo, store order, and remembered products.",
+  "shoppingSaveListAsPreset": "You can save a shopping list as a new preset without changing the list.",
   "desktopGoogleAuthentication": "You can sign in with Google now!",
   "slowStartupAuthentication": "Sign-in waits if the start takes a moment.",
   "googleAuthentication": "You can now sign in or create your Nestra account with Google on every supported platform, including the Windows desktop app, while keeping password access available.",

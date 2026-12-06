@@ -169,6 +169,7 @@ export {
   type UpdateShoppingStoreProfile,
 } from './shopping/shopping-store-profile.schema';
 export {
+  createShoppingPresetFromListSchema,
   createShoppingPresetSchema,
   replaceShoppingPresetEntriesSchema,
   SHOPPING_PRESET_ENTRY_LIMIT,
@@ -182,6 +183,7 @@ export {
   shoppingPresetSummarySchema,
   updateShoppingPresetSchema,
   type CreateShoppingPreset,
+  type CreateShoppingPresetFromList,
   type ReplaceShoppingPresetEntries,
   type ShoppingPreset,
   type ShoppingPresetEntry,
