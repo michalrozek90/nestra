@@ -1,9 +1,8 @@
 ﻿---
 name: energia-whats-new
 description: >-
-  Prepare curated Co nowego / What's new copy for Nestra. Use only when the user invokes
-  `/energia-whats-new` or selects `$energia-whats-new`, or when `/release` delegates here for missing
-  coverage. Preview, iterate, then persist after explicit owner acceptance.
+  Use when the user invokes /energia-whats-new, /energ, or $energia-whats-new in Nestra. Prepare
+  curated Co nowego / What's new copy. Also when /release delegates here for missing coverage.
 user-invocable: true
 disable-model-invocation: true
 ---

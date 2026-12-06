@@ -1,7 +1,8 @@
 ﻿---
 name: energia-whats-new
 description: >-
-  Use when the user invokes /energia-whats-new or $energia-whats-new.
+  Use when the user invokes /energia-whats-new, /energ, or $energia-whats-new in Nestra. Prepare
+  curated Co nowego / What's new copy. Also when /release delegates here for missing coverage.
 user-invocable: true
 disable-model-invocation: true
 ---
