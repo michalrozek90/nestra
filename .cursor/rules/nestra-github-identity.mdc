@@ -9,6 +9,6 @@ Personal repository **`michalrozek90/nestra`**. See `docs/development/git-identi
 
 Allowed: **`michalrozek90`** / **`michalrozek90@gmail.com`**. Forbidden: **`rozekmichal`**, company email, `github-work` MCP for writes.
 
-**Automatic (after `pnpm install:git-hooks`):** `.githooks/pre-push` runs `check:git-identity` then **`pnpm verify`** — same as CI Quality gate. Agents must still run **`pnpm verify`** before the first push in a session even when hooks are not installed.
+**Automatic (after `pnpm install` in a clone):** `.githooks/pre-push` runs `check:git-identity` then **`pnpm verify`** — same as CI Quality gate. Agents must still run **`pnpm verify`** before push when hooks are missing (e.g. fresh worktree before install).
 
 Agents: run `pnpm check:git-identity` once per new shell before first push/`gh pr comment`.

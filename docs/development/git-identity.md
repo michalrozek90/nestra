@@ -18,7 +18,7 @@ Do this once per computer (or after Windows profile changes). Then rely on it un
 1. **Windows user environment:** no `GH_TOKEN` or `GITHUB_TOKEN`. Company PAT only as **`GH_TOKEN_WORK`** (see Cursor MCP `github-work`).
 2. **`gh auth login`** / `gh auth switch` so active user is **`michalrozek90`** (check with `gh auth status`).
 3. **`~/.gitconfig`** includes `D:/PROGRAMOWANIE/Moje/` and Nestra Orca worktrees → `~/.gitconfig-personal` (Gmail author).
-4. In this clone (recommended): `pnpm install:git-hooks` — `pre-push` runs `check:git-identity` then **`pnpm verify`** (CI Quality gate). Pushes fail when local checks would fail on GitHub.
+4. **`pnpm install`** in this repo sets `core.hooksPath=.githooks` automatically (skipped in CI). `pre-push` runs `check:git-identity` then **`pnpm verify`** (CI Quality gate).
 
 **New Orca / agent terminal:** run `pnpm check:git-identity` once before the first push or `gh pr comment` (confirms `gh` user). No need to repeat on every push.
 
@@ -34,11 +34,11 @@ Server rules would not stop **`gh pr comment`** written under the wrong CLI logi
 
 ## Optional scripts
 
-| Command                         | When                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm check:git-identity:quick` | Local only: email + no override tokens                                   |
-| `pnpm check:git-identity`       | Adds one `gh api` call to confirm login                                  |
-| `pnpm install:git-hooks`        | Point `core.hooksPath` at `.githooks` (identity + `pnpm verify` on push) |
+| Command                         | When                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm check:git-identity:quick` | Local only: email + no override tokens                                 |
+| `pnpm check:git-identity`       | Adds one `gh api` call to confirm login                                |
+| `pnpm install:git-hooks`        | Re-run hook setup manually (also runs automatically on `pnpm install`) |
 
 CI skips identity checks (`GITHUB_ACTIONS=true`).
 
