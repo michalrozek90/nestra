@@ -1,5 +1,4 @@
 export const enShoppingOrder = {
-  open: 'Arrange products',
   title: 'List order',
   description: 'Choose a store order or arrange this list yourself.',
   back: 'Back to shopping',
@@ -17,6 +16,7 @@ export const enShoppingOrder = {
   noProductsDescription: 'Products you add keep their place in manual order.',
   loading: 'Loading list order',
   loadError: 'The list order could not be loaded.',
+  listNotFound: 'This shopping list is not available.',
   saveError: 'The list order could not be saved. Try again.',
   retry: 'Try again',
 } as const;

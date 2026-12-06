@@ -31,7 +31,10 @@ import {
   persistStoreCategoryOrder,
 } from './shopping-list-manual-order';
 import { ShoppingProductsService } from './shopping-products.service';
-import { persistShoppingListStoreOrder } from './shopping-list-store-order';
+import {
+  persistShoppingListStoreOrder,
+  persistShoppingListsWithoutExplicitProfile,
+} from './shopping-list-store-order';
 import { rememberSelectedStoreProfile } from './shopping-store-profile-order';
 import { ShoppingStoreProfilesService } from './shopping-store-profiles.service';
 
@@ -284,11 +287,16 @@ export class ShoppingListsService {
 
       await listRepository.save(list);
 
-      if (
-        list.sortMode === 'store_profile' &&
-        (enteredStoreMode || (profileChanged && listInput.sortMode !== 'manual'))
-      ) {
+      if (list.sortMode === 'store_profile' && (enteredStoreMode || profileChanged)) {
         await persistStoreCategoryOrder(entityManager, userId, list.id, list.storeProfileId);
+      }
+
+      if (listInput.storeProfileId !== undefined && list.sortMode === 'store_profile') {
+        await persistShoppingListStoreOrder(entityManager, userId, list.id);
+
+        if (typeof listInput.storeProfileId === 'string') {
+          await persistShoppingListsWithoutExplicitProfile(entityManager, userId);
+        }
       }
 
       return this.readOwnedList(

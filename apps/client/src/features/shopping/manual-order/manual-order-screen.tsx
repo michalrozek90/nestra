@@ -13,21 +13,31 @@ import { SettingsRadioGroup } from '@/components/settings-radio-group';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import { isShoppingListMissing } from '../home/shopping-home-api';
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import { manualOrderWithHiddenItems } from './manual-order';
 import { ManualOrderList } from './manual-order-list';
 import { useManualOrder } from './use-manual-order';
 
-export function ManualOrderScreen({ userId }: { readonly userId: string }) {
+export function ManualOrderScreen({
+  userId,
+  listId,
+}: {
+  readonly userId: string;
+  readonly listId: string;
+}) {
   const { t } = useTranslation('shoppingOrder');
   const router = useRouter();
   const theme = useNestraTheme();
   const { pendingRemovals } = useShoppingUndo();
-  const { orderQuery, mutation } = useManualOrder(userId);
-  const list = orderQuery.data ?? null;
+  const { orderQuery, mutation, isListIdValid } = useManualOrder(userId, listId);
+  const list = orderQuery.data;
+  const isMissing =
+    !isListIdValid || (list === undefined && isShoppingListMissing(orderQuery.error));
+  const showLoadFailure = list === undefined && (orderQuery.isError || !isListIdValid);
   const hiddenItemIds = new Set(
     pendingRemovals.flatMap((removal) =>
-      removal.kind === 'list-item' && list !== null && removal.containerId === list.id
+      removal.kind === 'list-item' && list !== undefined && removal.containerId === list.id
         ? [removal.id]
         : [],
     ),
@@ -36,8 +46,17 @@ export function ManualOrderScreen({ userId }: { readonly userId: string }) {
   const isManual = list?.sortMode === 'manual';
   const isBusy = mutation.isPending || !orderQuery.isSuccess;
 
+  function leaveManualOrder() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.dismissTo({ pathname: '/shopping/[listId]', params: { listId } });
+  }
+
   function selectMode(sortMode: ShoppingListSortMode) {
-    if (list === null || list.sortMode === sortMode || mutation.isPending) {
+    if (list === undefined || list.sortMode === sortMode || mutation.isPending) {
       return;
     }
 
@@ -45,7 +64,7 @@ export function ManualOrderScreen({ userId }: { readonly userId: string }) {
   }
 
   function reorder(visibleItemIds: readonly string[]) {
-    if (list === null || !isManual || mutation.isPending) {
+    if (list === undefined || !isManual || mutation.isPending) {
       return;
     }
 
@@ -65,20 +84,19 @@ export function ManualOrderScreen({ userId }: { readonly userId: string }) {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <IconButton
-          accessibilityLabel={t('back')}
-          icon="arrow-left"
-          onPress={() => router.dismissTo('/shopping')}
-        />
+        <IconButton accessibilityLabel={t('back')} icon="arrow-left" onPress={leaveManualOrder} />
         <View style={styles.title}>
-          <Header description={list === null ? t('description') : list.name} title={t('title')} />
+          <Header
+            description={list === undefined ? t('description') : list.name}
+            title={t('title')}
+          />
         </View>
       </View>
       {orderQuery.isPending ? <Loader accessibilityLabel={t('loading')} /> : null}
-      {orderQuery.isError ? (
+      {showLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
-            {t('loadError')}
+            {isMissing ? t('listNotFound') : t('loadError')}
           </Text>
           <Button
             isLoading={orderQuery.isFetching}
@@ -89,9 +107,6 @@ export function ManualOrderScreen({ userId }: { readonly userId: string }) {
             variant="secondary"
           />
         </View>
-      ) : null}
-      {orderQuery.isSuccess && list === null ? (
-        <EmptyState description={t('emptyDescription')} title={t('emptyTitle')} />
       ) : null}
       {list ? (
         <View style={styles.section}>

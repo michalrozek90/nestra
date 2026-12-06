@@ -1,5 +1,4 @@
 export const plShoppingOrder = {
-  open: 'Ułóż produkty',
   title: 'Kolejność listy',
   description: 'Wybierz kolejność sklepu albo ułóż tę listę samodzielnie.',
   back: 'Wróć do zakupów',
@@ -19,6 +18,7 @@ export const plShoppingOrder = {
   noProductsDescription: 'Dodane produkty zostają na swoim miejscu w kolejności ręcznej.',
   loading: 'Wczytywanie kolejności listy',
   loadError: 'Nie udało się wczytać kolejności listy.',
+  listNotFound: 'Ta lista zakupów jest niedostępna.',
   saveError: 'Nie udało się zapisać kolejności listy. Spróbuj ponownie.',
   retry: 'Spróbuj ponownie',
 } as const;
