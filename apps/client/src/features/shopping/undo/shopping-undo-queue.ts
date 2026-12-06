@@ -5,6 +5,7 @@ type ShoppingRowRemoval = {
   readonly containerId: string;
   readonly id: string;
   readonly name: string;
+  readonly intent?: 'purchase' | 'remove';
 };
 
 type ShoppingEntityRemoval = {
@@ -41,13 +42,24 @@ function isRowRemoval(removal: ShoppingRemoval): removal is ShoppingRowRemoval {
   return 'containerId' in removal;
 }
 
+function listItemIntent(removal: ShoppingRowRemoval): 'purchase' | 'remove' {
+  return removal.kind === 'list-item' && removal.intent === 'purchase' ? 'purchase' : 'remove';
+}
+
 function canBatch(first: ShoppingRemoval, next: ShoppingRemoval): boolean {
-  return (
-    isRowRemoval(first) &&
-    isRowRemoval(next) &&
-    first.kind === next.kind &&
-    first.containerId === next.containerId
-  );
+  if (!isRowRemoval(first) || !isRowRemoval(next)) {
+    return false;
+  }
+
+  if (first.kind !== next.kind || first.containerId !== next.containerId) {
+    return false;
+  }
+
+  if (first.kind === 'list-item') {
+    return listItemIntent(first) === listItemIntent(next);
+  }
+
+  return true;
 }
 
 function isSameRemoval(first: ShoppingRemoval, next: ShoppingRemoval): boolean {

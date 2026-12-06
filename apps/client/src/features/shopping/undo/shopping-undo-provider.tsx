@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Snackbar } from 'react-native-paper';
 
-import { ShoppingUndoQueue } from './shopping-undo-queue';
+import { ShoppingUndoQueue, type ShoppingRemoval } from './shopping-undo-queue';
 
 export type { CommitShoppingRemoval, ShoppingRemoval } from './shopping-undo-queue';
 
@@ -58,8 +58,8 @@ function ShoppingUndoSnackbar({ queue }: { readonly queue: ShoppingUndoQueue }) 
   );
   const message = activeBatch
     ? activeBatch.count > 1
-      ? t('undo.removedRows', { count: activeBatch.count })
-      : t(`undo.removed.${activeBatch.firstRemoval.kind}`, { name: activeBatch.firstRemoval.name })
+      ? undoBatchMessage(activeBatch.firstRemoval, activeBatch.count, t)
+      : undoRemovalMessage(activeBatch.firstRemoval, t)
     : hasCommitError
       ? t('undo.commitError')
       : '';
@@ -79,6 +79,29 @@ function ShoppingUndoSnackbar({ queue }: { readonly queue: ShoppingUndoQueue }) 
       {message}
     </Snackbar>
   );
+}
+
+function undoRemovalMessage(
+  removal: ShoppingRemoval,
+  translate: ReturnType<typeof useTranslation<'shopping'>>['t'],
+): string {
+  if (removal.kind === 'list-item' && removal.intent === 'purchase') {
+    return translate('undo.purchased.list-item', { name: removal.name });
+  }
+
+  return translate(`undo.removed.${removal.kind}`, { name: removal.name });
+}
+
+function undoBatchMessage(
+  firstRemoval: ShoppingRemoval,
+  count: number,
+  translate: ReturnType<typeof useTranslation<'shopping'>>['t'],
+): string {
+  if (firstRemoval.kind === 'list-item' && firstRemoval.intent === 'purchase') {
+    return translate('undo.purchasedRows', { count });
+  }
+
+  return translate('undo.removedRows', { count });
 }
 
 const styles = StyleSheet.create({

@@ -13,7 +13,11 @@
   "shoppingProductRows": "Na liście zakupów możesz teraz zmieniać ilość produktu plusem i minusem.",
   "shoppingSwipePurchase": "Możesz oznaczać produkty na liście zakupów jako kupione gestem i cofnąć kilka naraz.",
   "shoppingPresets": "Możesz tworzyć, edytować i usuwać presety zakupów z cofaniem, kolejnością sklepu i zapamiętanymi produktami.",
+<<<<<<< HEAD
   "shoppingSaveListAsPreset": "Możesz zapisać listę zakupów jako nowy preset bez zmiany listy.",
+=======
+  "shoppingListEditMode": "Listy zakupów mają tryb zakupów i edycji, żeby szybko odhaczać produkty i osobno przygotowywać listę.",
+>>>>>>> 0e7a6e5 (feat(shopping): Shopping lists now have separate shop and edit modes)
   "desktopGoogleAuthentication": "Teraz możesz logować się za pomocą Google!",
   "slowStartupAuthentication": "Jak start chwilę trwa, logowanie poczeka.",
   "googleAuthentication": "Możesz teraz logować się lub utworzyć konto Nestra przez Google na każdej obsługiwanej platformie, w tym w aplikacji Windows, nadal zachowując dostęp za pomocą hasła.",

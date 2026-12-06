@@ -40,6 +40,20 @@ describe('ShoppingUndoQueue', () => {
     vi.useRealTimers();
   });
 
+  it('starts a new batch when a purchase follows an edit removal on the same list', async () => {
+    const commit = vi.fn(() => Promise.resolve());
+    const purchasedMilk = { ...milk, intent: 'purchase' as const };
+    const removedTea = { ...tea, intent: 'remove' as const };
+
+    queue.scheduleRemoval(removedTea, commit);
+    const firstBatchId = activeBatchId();
+    queue.scheduleRemoval(purchasedMilk, commit);
+    const secondBatchId = activeBatchId();
+
+    expect(firstBatchId).not.toBe(secondBatchId);
+    expect(queue.getSnapshot().activeBatch?.count).toBe(1);
+  });
+
   it.each([
     [milk, tea],
     [oats, apples],

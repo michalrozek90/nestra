@@ -17,6 +17,7 @@ import {
   getShoppingProductRowHeightPx,
   nextShoppingListQuantity,
 } from '../shopping-product-row-model';
+import type { ShoppingListInteractionMode } from '../shopping-list-interaction-mode';
 import {
   shouldCaptureShoppingPurchaseSwipe,
   shouldPurchaseFromSwipe,
@@ -24,38 +25,41 @@ import {
 
 type ShoppingProductRowProps = {
   readonly item: ShoppingListItem;
+  readonly interactionMode: ShoppingListInteractionMode;
   readonly isBusy: boolean;
   readonly decreaseLabel: string;
   readonly increaseLabel: string;
   readonly editLabel: string;
-  readonly purchaseLabel: string;
+  readonly primaryActionLabel: string;
   readonly quantityLabel: string;
   readonly onDecrease: () => void;
   readonly onIncrease: () => void;
   readonly onEdit: () => void;
-  readonly onPurchase: () => void;
+  readonly onPrimaryAction: () => void;
 };
 
 export function ShoppingProductRow({
   item,
+  interactionMode,
   isBusy,
   decreaseLabel,
   increaseLabel,
   editLabel,
-  purchaseLabel,
+  primaryActionLabel,
   quantityLabel,
   onDecrease,
   onIncrease,
   onEdit,
-  onPurchase,
+  onPrimaryAction,
 }: ShoppingProductRowProps) {
   const theme = useNestraTheme();
   const { fontScale } = useWindowDimensions();
   const translateXPx = useRef(new Animated.Value(0)).current;
   const isBusyRef = useRef(isBusy);
-  const onPurchaseRef = useRef(onPurchase);
+  const onPrimaryActionRef = useRef(onPrimaryAction);
+  const isEditMode = interactionMode === 'edit';
   isBusyRef.current = isBusy;
-  onPurchaseRef.current = onPurchase;
+  onPrimaryActionRef.current = onPrimaryAction;
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_event, gestureState) =>
@@ -66,7 +70,7 @@ export function ShoppingProductRow({
       onPanResponderRelease: (_event, gestureState) => {
         if (shouldPurchaseFromSwipe(gestureState.dx)) {
           translateXPx.setValue(0);
-          onPurchaseRef.current();
+          onPrimaryActionRef.current();
           return;
         }
 
@@ -92,9 +96,20 @@ export function ShoppingProductRow({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.swipeAction, { backgroundColor: theme.colors.primaryContainer }]}
+        style={[
+          styles.swipeAction,
+          {
+            backgroundColor: isEditMode
+              ? theme.colors.errorContainer
+              : theme.colors.primaryContainer,
+          },
+        ]}
       >
-        <Ionicons color={theme.colors.onPrimaryContainer} name="checkmark" size={28} />
+        <Ionicons
+          color={isEditMode ? theme.colors.onErrorContainer : theme.colors.onPrimaryContainer}
+          name={isEditMode ? 'trash-outline' : 'checkmark'}
+          size={28}
+        />
       </View>
       <Animated.View
         {...panResponder.panHandlers}
@@ -108,50 +123,75 @@ export function ShoppingProductRow({
           },
         ]}
       >
-        <Pressable
-          accessibilityLabel={editLabel}
-          accessibilityRole="button"
-          disabled={isBusy}
-          onPress={onEdit}
-          style={styles.nameButton}
-        >
-          <Text
-            adjustsFontSizeToFit={false}
-            ellipsizeMode="tail"
-            numberOfLines={1}
-            style={[styles.name, { color: theme.colors.onSurface }]}
+        {isEditMode ? (
+          <Pressable
+            accessibilityLabel={editLabel}
+            accessibilityRole="button"
+            disabled={isBusy}
+            onPress={onEdit}
+            style={styles.nameButton}
           >
-            {item.name}
+            <Text
+              adjustsFontSizeToFit={false}
+              ellipsizeMode="tail"
+              numberOfLines={1}
+              style={[styles.name, { color: theme.colors.onSurface }]}
+            >
+              {item.name}
+            </Text>
+          </Pressable>
+        ) : (
+          <View style={styles.nameButton}>
+            <Text
+              adjustsFontSizeToFit={false}
+              ellipsizeMode="tail"
+              numberOfLines={1}
+              style={[styles.name, { color: theme.colors.onSurface }]}
+            >
+              {item.name}
+            </Text>
+          </View>
+        )}
+        {isEditMode ? (
+          <>
+            <IconButton
+              accessibilityLabel={decreaseLabel}
+              disabled={isBusy || !canDecrement}
+              icon="minus"
+              onPress={onDecrease}
+              size={22}
+              style={styles.quantityButton}
+            />
+            <Text
+              accessibilityLabel={quantityLabel}
+              adjustsFontSizeToFit={false}
+              style={[styles.quantity, { color: theme.colors.onSurface }]}
+            >
+              {item.quantity}
+            </Text>
+            <IconButton
+              accessibilityLabel={increaseLabel}
+              disabled={isBusy || !canIncrement}
+              icon="plus"
+              onPress={onIncrease}
+              size={22}
+              style={styles.quantityButton}
+            />
+          </>
+        ) : (
+          <Text
+            accessibilityLabel={quantityLabel}
+            adjustsFontSizeToFit={false}
+            style={[styles.quantity, styles.shoppingQuantity, { color: theme.colors.onSurface }]}
+          >
+            {item.quantity}
           </Text>
-        </Pressable>
+        )}
         <IconButton
-          accessibilityLabel={decreaseLabel}
-          disabled={isBusy || !canDecrement}
-          icon="minus"
-          onPress={onDecrease}
-          size={22}
-          style={styles.quantityButton}
-        />
-        <Text
-          accessibilityLabel={quantityLabel}
-          adjustsFontSizeToFit={false}
-          style={[styles.quantity, { color: theme.colors.onSurface }]}
-        >
-          {item.quantity}
-        </Text>
-        <IconButton
-          accessibilityLabel={increaseLabel}
-          disabled={isBusy || !canIncrement}
-          icon="plus"
-          onPress={onIncrease}
-          size={22}
-          style={styles.quantityButton}
-        />
-        <IconButton
-          accessibilityLabel={purchaseLabel}
+          accessibilityLabel={primaryActionLabel}
           disabled={isBusy}
-          icon="check"
-          onPress={onPurchase}
+          icon={isEditMode ? 'delete-outline' : 'check'}
+          onPress={onPrimaryAction}
           size={22}
           style={styles.quantityButton}
         />
@@ -178,6 +218,10 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     minWidth: 36,
     textAlign: 'center',
+  },
+  shoppingQuantity: {
+    marginLeft: 'auto',
+    marginRight: spacing.xs,
   },
   quantityButton: {
     height: sizes.minimumTouchTarget,
