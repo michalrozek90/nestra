@@ -80,7 +80,7 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
               return;
             }
 
-            router.dismissTo('/settings');
+            router.dismissTo('/shopping/settings');
           }}
         />
         <View style={styles.title}>

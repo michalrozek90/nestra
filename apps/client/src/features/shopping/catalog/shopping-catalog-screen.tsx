@@ -48,13 +48,22 @@ export function ShoppingCatalogScreen({ userId }: { readonly userId: string }) {
     }
   }
 
+  function leaveCatalog() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.dismissTo('/shopping/settings');
+  }
+
   return (
     <Screen>
       <View style={styles.topBar}>
         <IconButton
           accessibilityLabel={t('shoppingCatalog.back')}
           icon="arrow-left"
-          onPress={() => router.dismissTo('/settings')}
+          onPress={leaveCatalog}
         />
         <View style={styles.title}>
           <Header title={t('shoppingCatalog.title')} />
