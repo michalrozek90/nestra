@@ -1,0 +1,16 @@
+export const plShoppingLibrary = {
+  open: 'Listy i szablony',
+  title: 'Listy i szablony',
+  description: 'Usuń całą listę lub szablon z menu. Przez kilka sekund możesz to cofnąć.',
+  back: 'Wróć do zakupów',
+  lists: 'Listy',
+  presets: 'Szablony',
+  menu: 'Działania dla {{name}}',
+  deleteList: 'Usuń listę',
+  deletePreset: 'Usuń szablon',
+  emptyLists: 'Utworzone listy zakupów pojawią się tutaj.',
+  emptyPresets: 'Zapisane szablony pojawią się tutaj.',
+  loading: 'Wczytywanie list i szablonów',
+  loadError: 'Nie udało się wczytać list i szablonów.',
+  retry: 'Spróbuj ponownie',
+} as const;

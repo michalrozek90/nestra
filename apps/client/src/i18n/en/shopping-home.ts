@@ -22,6 +22,7 @@ export const enShoppingHome = {
   changeStoreOrder: 'Store order',
   changeManualOrder: 'Arrange products',
   deleteList: 'Delete list',
+  deletePreset: 'Delete preset',
   createTitle: 'New list',
   renameTitle: 'Rename list',
   name: 'List name',

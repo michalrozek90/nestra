@@ -9,6 +9,7 @@ import {
   resolveShoppingHomeView,
   visibleShoppingListItems,
   visibleShoppingLists,
+  visibleShoppingPresets,
 } from './shopping-home-state';
 
 const listId = '11111111-1111-4111-8111-111111111111';
@@ -45,6 +46,36 @@ describe('shopping home state', () => {
   it('recognizes only a list id as a shopping list route', () => {
     expect(isShoppingListId(listId)).toBe(true);
     expect(isShoppingListId('order')).toBe(false);
+  });
+
+  it('hides only a pending whole-preset deletion from the preset list', () => {
+    const presets = [
+      {
+        id: listId,
+        name: 'Weekly',
+        storeProfileId: null,
+        entryCount: 2,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: otherListId,
+        name: 'Breakfast',
+        storeProfileId: null,
+        entryCount: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    const pendingPreset: ShoppingRemoval = { kind: 'preset', id: listId, name: 'Weekly' };
+
+    expect(visibleShoppingPresets(presets, []).map((entry) => entry.id)).toEqual([
+      listId,
+      otherListId,
+    ]);
+    expect(visibleShoppingPresets(presets, [pendingPreset]).map((entry) => entry.id)).toEqual([
+      otherListId,
+    ]);
   });
 
   it('keeps empty lists visible and hides only a pending whole-list deletion', () => {

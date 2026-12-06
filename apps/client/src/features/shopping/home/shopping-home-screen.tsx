@@ -15,7 +15,12 @@ import { useNestraTheme } from '@/theme/themes';
 
 import type { ShoppingHome } from './shopping-home-api';
 import { ShoppingListNameDialog, type ShoppingListDialogMode } from './shopping-list-name-dialog';
-import { resolveShoppingHomeView, visibleShoppingLists } from './shopping-home-state';
+import type { ShoppingRemoval } from '../undo/shopping-undo-queue';
+import {
+  resolveShoppingHomeView,
+  visibleShoppingLists,
+  visibleShoppingPresets,
+} from './shopping-home-state';
 import { useShoppingHome } from './use-shopping-home';
 
 export function ShoppingHomeScreen({ userId }: { readonly userId: string }) {
@@ -28,13 +33,15 @@ export function ShoppingHomeScreen({ userId }: { readonly userId: string }) {
 
 export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   const { t } = useTranslation('shoppingHome');
+  const { t: tLibrary } = useTranslation('shoppingLibrary');
   const router = useRouter();
   const theme = useNestraTheme();
   const { width } = useWindowDimensions();
   const isCompact = getResponsiveLayout(width) === 'compact';
   const params = useLocalSearchParams<{ view?: string | string[] }>();
   const selectedView = resolveShoppingHomeView(params.view);
-  const { homeQuery, pendingRemovals, mutation, runCommand, deleteList } = useShoppingHome(userId);
+  const { homeQuery, pendingRemovals, mutation, runCommand, deleteList, deletePreset } =
+    useShoppingHome(userId);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ShoppingListDialogMode | null>(null);
   const lists = visibleShoppingLists(homeQuery.data?.lists ?? [], pendingRemovals);
@@ -49,6 +56,12 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   return (
     <>
       <Header description={t('listsDescription')} title={t('listsTitle')} />
+      <Button
+        isFullWidth={isCompact}
+        label={tLibrary('open')}
+        onPress={() => router.push('/shopping/library')}
+        variant="secondary"
+      />
       <SegmentedButtons
         buttons={[
           { value: 'lists', label: t('lists') },
@@ -138,7 +151,11 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
         </View>
       ) : null}
       {homeQuery.data && selectedView === 'presets' ? (
-        <PresetSection home={homeQuery.data} />
+        <PresetSection
+          deletePreset={deletePreset}
+          home={homeQuery.data}
+          pendingRemovals={pendingRemovals}
+        />
       ) : null}
       {dialog ? (
         <ShoppingListNameDialog
@@ -169,24 +186,56 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   );
 }
 
-function PresetSection({ home }: { readonly home: ShoppingHome }) {
+function PresetSection({
+  home,
+  pendingRemovals,
+  deletePreset,
+}: {
+  readonly home: ShoppingHome;
+  readonly pendingRemovals: readonly ShoppingRemoval[];
+  readonly deletePreset: (preset: { readonly id: string; readonly name: string }) => void;
+}) {
   const { t } = useTranslation('shoppingHome');
   const theme = useNestraTheme();
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const presets = visibleShoppingPresets(home.presets, pendingRemovals);
 
-  if (home.presets.length === 0) {
+  if (presets.length === 0) {
     return <EmptyState description={t('emptyPresetsDescription')} title={t('emptyPresetsTitle')} />;
   }
 
   return (
     <View style={styles.section}>
-      {home.presets.map((preset) => (
-        <View key={preset.id} style={styles.presetRow}>
-          <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
-            {preset.name}
-          </Text>
-          <Text style={{ color: theme.colors.onSurfaceVariant }}>
-            {t('entryCount', { count: preset.entryCount })}
-          </Text>
+      {presets.map((preset) => (
+        <View key={preset.id} style={styles.row}>
+          <View style={styles.rowBody}>
+            <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
+              {preset.name}
+            </Text>
+            <Text style={{ color: theme.colors.onSurfaceVariant }}>
+              {t('entryCount', { count: preset.entryCount })}
+            </Text>
+          </View>
+          <Menu
+            anchor={
+              <IconButton
+                accessibilityLabel={t('menu', { name: preset.name })}
+                icon="dots-vertical"
+                onPress={() => setOpenMenuId(preset.id)}
+              />
+            }
+            onDismiss={() => setOpenMenuId(null)}
+            visible={openMenuId === preset.id}
+          >
+            <Menu.Item
+              leadingIcon="delete"
+              onPress={() => {
+                setOpenMenuId(null);
+                deletePreset(preset);
+              }}
+              title={t('deletePreset')}
+            />
+          </Menu>
         </View>
       ))}
     </View>
@@ -195,7 +244,6 @@ function PresetSection({ home }: { readonly home: ShoppingHome }) {
 
 const styles = StyleSheet.create({
   name: { flex: 1 },
-  presetRow: { gap: spacing.xs, minHeight: sizes.minimumTouchTarget, justifyContent: 'center' },
   row: {
     alignItems: 'center',
     flexDirection: 'row',

@@ -5,6 +5,7 @@ import { enReleases } from './en/releases';
 import { enSettings } from './en/settings';
 import { enShopping } from './en/shopping';
 import { enShoppingHome } from './en/shopping-home';
+import { enShoppingLibrary } from './en/shopping-library';
 import { enShoppingOrder } from './en/shopping-order';
 import { plAuth } from './pl/auth';
 import { plCommon } from './pl/common';
@@ -13,6 +14,7 @@ import { plReleases } from './pl/releases';
 import { plSettings } from './pl/settings';
 import { plShopping } from './pl/shopping';
 import { plShoppingHome } from './pl/shopping-home';
+import { plShoppingLibrary } from './pl/shopping-library';
 import { plShoppingOrder } from './pl/shopping-order';
 
 export const resources = {
@@ -24,6 +26,7 @@ export const resources = {
     settings: enSettings,
     shopping: enShopping,
     shoppingHome: enShoppingHome,
+    shoppingLibrary: enShoppingLibrary,
     shoppingOrder: enShoppingOrder,
   },
   pl: {
@@ -34,6 +37,7 @@ export const resources = {
     settings: plSettings,
     shopping: plShopping,
     shoppingHome: plShoppingHome,
+    shoppingLibrary: plShoppingLibrary,
     shoppingOrder: plShoppingOrder,
   },
 } as const;

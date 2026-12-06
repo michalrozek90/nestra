@@ -81,6 +81,18 @@ export async function deleteShoppingList(listId: string): Promise<void> {
   }
 }
 
+export async function deleteShoppingPreset(presetId: string): Promise<void> {
+  try {
+    await apiClient.delete(`/shopping/presets/${presetId}`);
+  } catch (error: unknown) {
+    if (isAxiosError(error) && error.response?.status === 404) {
+      return;
+    }
+
+    throw error;
+  }
+}
+
 export function isShoppingListMissing(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 404;
 }
