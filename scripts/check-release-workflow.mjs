@@ -153,9 +153,40 @@ for (const instructionRequirement of [
   'Treat either form as authorization for the complete scoped release lifecycle',
   'docs/workflows/release-workflow.md',
   '.agents/skills/release/',
+  "### What's new content workflow",
+  "the first non-empty line of the user's current message is exactly `/whats-new`",
+  'docs/workflows/whats-new-workflow.md',
+  '.agents/skills/whats-new/',
 ]) {
   requireText(agentsInstructions, instructionRequirement, 'AGENTS.md release policy');
 }
+
+const whatsNewSkill = readFileSync(
+  path.join(repositoryRoot, '.agents', 'skills', 'whats-new', 'SKILL.md'),
+  'utf8',
+);
+const whatsNewWorkflow = readFileSync(
+  path.join(repositoryRoot, 'docs', 'workflows', 'whats-new-workflow.md'),
+  'utf8',
+);
+
+requireText(whatsNewSkill, 'name: whats-new', 'whats-new skill frontmatter');
+requireText(
+  whatsNewSkill,
+  'Read `docs/workflows/whats-new-workflow.md`',
+  'whats-new skill delegation',
+);
+requireText(
+  releaseSkill,
+  'docs/workflows/whats-new-workflow.md',
+  'release skill whats-new delegation',
+);
+requireText(
+  releaseWorkflow,
+  'docs/workflows/whats-new-workflow.md',
+  'release workflow whats-new delegation',
+);
+requireText(whatsNewWorkflow, 'pnpm check:release-notes-style', 'whats-new workflow style check');
 
 requireText(releaseSkill, 'name: release', 'release skill frontmatter');
 requireText(
@@ -176,8 +207,12 @@ for (const workflowRequirement of [
   '**Already published:**',
   'release-please--branches--main--components--nestra',
   'release-candidate/current-main',
-  '## 3. Review the candidate',
-  '## 5. Validate updater assets',
+  '## 2. Curated release-note coverage gate (owner review)',
+  'pnpm audit:release-notes-coverage -- --gate --json',
+  'pnpm check:release-notes-style',
+  '--waive-uncovered',
+  '## 4. Review the candidate',
+  '## 6. Validate updater assets',
   'Publish the exact validated draft release by its immutable release ID.',
   'confirmation: the explicit `/release` invocation already authorized this step.',
   'Never convert uncertainty into a second release.',

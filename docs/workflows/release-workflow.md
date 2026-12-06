@@ -79,7 +79,48 @@ Choose exactly one state:
 This classification is the duplicate-release guard. A second `/release` invocation must resume the
 same release or return a no-op; it must never create another release for the same state.
 
-## 2. Prepare or resume the Release Please candidate
+## 2. Curated release-note coverage gate (owner review)
+
+Before dispatching Release Please for a **new release required** state, and before resuming
+preparation when `main` has advanced since the last coverage review, run the release-note coverage
+audit:
+
+```bash
+pnpm audit:release-notes-coverage -- --gate --json
+```
+
+On Nestra, prefer `node scripts/run-gh-nestra.mjs` only for GitHub API reads during state
+reconstruction; the audit itself is local git + curated-note files.
+
+Interpret the JSON report:
+
+- **`unreleased`** — change identifiers already queued with English and Polish copy that would ship
+  in the next in-app “What’s new” block after promotion.
+- **`uncovered`** — `feat:` / `fix:` commits on `main` since the latest published tag whose commit
+  did not touch any curated release-note file. These are user-facing changes that may be missing
+  from the in-app patch notes.
+
+When **`gateStatus` is `blocked`**, or when curated `unreleased` copy is incomplete, misleading, or
+over-granular for the changes since the baseline:
+
+1. Read and execute `docs/workflows/whats-new-workflow.md` in the same session. Do not duplicate its
+   preview, acceptance, or persistence rules here.
+2. Present the full Polish and English owner preview, iterate on feedback, and persist only after
+   explicit acceptance.
+3. Re-run `pnpm audit:release-notes-coverage -- --gate --json` and `pnpm check:release-notes-style`
+   until `gateStatus` is `clear` and validation passes.
+
+The owner may explicitly approve continuing without adding more copy for the listed uncovered
+commits. Only then re-run the audit with `--waive-uncovered` together with `--gate`. Record in the
+handoff which commits were waived. This is the **only** step in this workflow that requires an extra
+owner decision when the gate is blocked; the rest of `/release` remains fully authorized.
+
+Do **not** use GitHub MCP `issue_write` for this gate; it can open interactive IDE forms instead of
+applying mutations headlessly.
+
+When **Nothing to release** applies, skip this gate.
+
+## 3. Prepare or resume the Release Please candidate
 
 When a new release is required, dispatch the **Release Please** workflow from the exact current
 `main` ref with no version input. Record the workflow run ID and the `main` SHA used for dispatch.
@@ -111,7 +152,7 @@ must update the same pending promotion idempotently rather than append another v
 If `main` advances before merge, do not merge the stale candidate. Re-run preparation once, then
 repeat all identity, content, freshness, and check validation against the updated candidate.
 
-## 3. Review the candidate
+## 4. Review the candidate
 
 Review the complete pull-request diff and generated release content before merging. Confirm that:
 
@@ -139,11 +180,11 @@ delta, CI, identity, and release integrity.
 If anything is suspicious or incomplete, stop without merging and report the file, check, commit,
 or identity that failed review.
 
-## 4. Merge and bind the release identity
+## 5. Merge and bind the release identity
 
 Immediately before merge, re-read the pull request and its exact head SHA. Reconfirm that it is
-open, not a draft, mergeable, current with `main`, and still satisfies every check in sections 2
-and 3. Merge it using the repository's established merge method.
+open, not a draft, mergeable, current with `main`, and still satisfies every check in sections 3
+and 4. Merge it using the repository's established merge method.
 
 Record the merged pull-request number, merge commit SHA, selected version, and expected `v`-prefixed
 tag. These values define the only release this invocation may publish.
@@ -152,7 +193,7 @@ Wait for the release finalizer. Verify that it creates the expected immutable ta
 non-prerelease draft GitHub Release whose target commit is the recorded merge commit. Stop if the
 tag, target commit, release ID, version, or draft state differs.
 
-## 5. Validate updater assets
+## 6. Validate updater assets
 
 Wait for the desktop release-assets workflow associated with the recorded tag and commit. A failed,
 cancelled, timed-out, or missing run is a blocker. Do not substitute artifacts from another run or
@@ -174,7 +215,7 @@ Validate that `latest.json`:
 Also confirm that the draft is still non-prerelease, still targets the recorded merge commit, and
 contains no unexpected replacement assets. Stop before publication on any mismatch.
 
-## 6. Publish and verify
+## 7. Publish and verify
 
 Publish the exact validated draft release by its immutable release ID. Do not ask for another
 confirmation: the explicit `/release` invocation already authorized this step.

@@ -1,8 +1,13 @@
 # Code review guidelines
 
-These guidelines define the internal agent review performed before handoff. The autonomous workflow
-in `docs/workflows/agent-task-workflow.md` requires this review before handoff. Do not request or
-wait for a GitHub Codex pull request review.
+These guidelines define the **implementing agent's** review before handoff. The autonomous workflow
+in `docs/workflows/agent-task-workflow.md` requires this review before jury and merge. It does
+**not** replace **independent jury** under Energia (`~/.agents/skills/energia-orchestrator/references/jury.md`).
+The author cannot approve its own pull request. Do not request or wait for a GitHub Codex pull
+request review.
+
+For `/work` and authorized Energia runs, merge is automatic when gates in the workflow and
+`references/auto-merge.md` pass. Manual `LGTM` is not required.
 
 Review the change as both a defect finder and a maintainability gate. Prioritize correctness,
 clear ownership, and actionable findings over summaries, praise, personal style preferences, or

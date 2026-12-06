@@ -22,5 +22,11 @@ duplicate the workflow here.
 5. Reconstruct the current release state before acting. Resume an incomplete release and return a
    successful no-op when no releasable changes exist; never create a duplicate candidate, tag, or
    release.
-6. Stop before merge or publication and report the evidence when any identity, freshness, check,
+6. When a new release is required (or `main` moved since the last coverage review), run the curated
+   release-note coverage gate in `docs/workflows/release-workflow.md` section 2: `pnpm
+audit:release-notes-coverage -- --gate --json`. If blocked or copy is incomplete, read and follow
+   `docs/workflows/whats-new-workflow.md` in this session (do not ask the owner to re-type
+   `/whats-new`). Continue only after `gateStatus` is `clear`, or after explicit owner waiver with
+   `--waive-uncovered`. Do not dispatch Release Please while the gate is blocked.
+7. Stop before merge or publication and report the evidence when any identity, freshness, check,
    artifact, or release validation is missing, failing, ambiguous, or suspicious.

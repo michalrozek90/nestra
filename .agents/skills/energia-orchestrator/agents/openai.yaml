@@ -1,0 +1,9 @@
+interface:
+  display_name: 'Energia'
+  short_description: 'Coordinate Codex/Grok workers (A, B, C) and jury on any repo'
+  default_prompt: >-
+    Use $energia-orchestrator to run the Energia coordinator on this project.
+    Start with /energia-orchestrator and state the goal (epic, issues, or free-form scope).
+
+policy:
+  allow_implicit_invocation: false

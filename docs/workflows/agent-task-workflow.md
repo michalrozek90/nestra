@@ -48,10 +48,9 @@ If the first non-empty line does not invoke this workflow, do not access the Git
 
 The workflow ends only after one of these outcomes:
 
-- the pull request is ready for the user's manual review;
+- the linked pull request is **merged**, the issue is closed, and the Project item is `Done`;
 - the task is blocked and the blocker has been reported;
-- the user explicitly approves the pull request for merge with `LGTM`;
-- the user explicitly stops or changes the task.
+- the user explicitly stops or changes the task before merge.
 
 ## Core constraints
 
@@ -60,12 +59,13 @@ The workflow ends only after one of these outcomes:
 - Do not discard, overwrite, stash, commit, or otherwise alter pre-existing user changes.
 - Starting or resuming this workflow authorizes task-scoped branch creation, commits, pushes, and
   opening or updating a pull request. Do not request a separate confirmation for those operations.
-- That authorization does not cover merging, creating tags or releases, or unrelated repository or
-  GitHub changes.
-- Do not merge without the user's explicit `LGTM` approval in the active conversation.
-- These merge and release restrictions apply to `/work`. A separate explicit `/release` invocation
-  follows `docs/workflows/release-workflow.md` and authorizes its complete scoped release lifecycle.
-- A plain `LGTM` applies to the pull request currently being discussed. Ask for clarification only when the target is genuinely ambiguous.
+- That authorization **includes merging** the selected issue's pull request when every gate in
+  section 10 passes. It does **not** cover creating tags or releases, merging unrelated pull
+  requests, or other repository or GitHub changes outside the selected work item.
+- Manual `LGTM` is **not** required. Owner feedback in section 9 is optional; gates in section 10
+  decide merge.
+- `/release` follows `docs/workflows/release-workflow.md` and authorizes only the scoped release
+  lifecycle—not ordinary feature pull requests.
 - Do not delete local branches after merge.
 - Keep user-facing completion summaries short and concrete.
 - Resume existing work when possible instead of creating duplicate branches or pull requests.
@@ -169,54 +169,25 @@ Use an existing task branch instead when resuming the same issue.
 
 Before quality verification, make exactly one explicit in-app release-note decision:
 
-- **Clearly notable:** add concise English and Polish copy to `Unreleased` in the same task branch
-  and pull request. This includes meaningful new capabilities, substantial improvements to common
-  workflows, visible data-safety, authentication, synchronization, privacy or reliability
-  improvements, noticeable performance improvements, and important broadly affecting fixes.
-- **Borderline:** do not commit an entry. Present exact proposed English and Polish copy to the
-  owner while the pull request is open.
-- **Not needed:** do not add an entry and state the short reason. Refactoring, tests, CI, build and
-  documentation work, minor visual or interaction polish, and unlikely internal edge cases normally
-  belong here.
+- **Clearly notable, standalone outcome:** a single pull request may add one curated entry when the
+  change is independently shippable and not part of a larger epic batch. Follow
+  `docs/workflows/release-notes-writing-guide.md`.
+- **Epic or multi-pull-request work:** do **not** add granular `unreleased` keys per issue. Record
+  user-visible outcomes in the handoff for owner-led grouping via `/whats-new` before release.
+- **Borderline:** do not commit an entry. Note proposed copy in the handoff or pull request comment.
+- **Not needed:** do not add an entry and state the short reason. Refactoring, tests, CI, build,
+  documentation, minor polish, and unlikely internal edge cases normally belong here.
 
-For a clearly notable entry:
+When adding an entry in the same pull request:
 
-1. Add one stable, descriptive change identifier to `unreleased` in
-   `apps/client/src/features/releases/release-notes-data.json`.
-2. Add the same identifier with concise copy to both
-   `apps/client/src/i18n/en/release-note-changes.json` and
-   `apps/client/src/i18n/pl/release-note-changes.json`.
-3. Describe the user outcome, not implementation details, issue numbers, commit messages, or
-   internal tooling. Most descriptions should be one sentence.
-4. Classify the entry in exactly one group:
-   - `new` for a new user capability or a visible improvement;
-   - `fixes` for behavior that was broken, unreliable, or visually incorrect.
+1. Add one stable change identifier to `unreleased` in `release-notes-data.json` and paired EN/PL
+   strings in `release-note-changes.json`.
+2. Preserve existing `unreleased` items and all `released` history. Never guess version or date.
+3. Run `pnpm check:release-notes` through `pnpm verify`.
 
-5. Preserve every existing `unreleased` item and all released history. Ordinary implementation work
-   must not guess the next version, add a publication date, or move entries into `released`.
-6. Run `pnpm check:release-notes` through `pnpm verify`. The check requires paired translations,
-   unique resolvable identifiers, valid newest-first released versions and dates, and unchanged
-   published history.
-
-Write both curated notes and release-ready `feat:` / `fix:` commit subjects in direct, satisfying
-language:
-
-- Name the visible result immediately: `Nestra now...`, `You can now...`, or an equally natural
-  product statement.
-- Avoid generic implementation verbs such as `add`, `implement`, `introduce`, or `launch` when they
-  hide the user outcome.
-- Give major features appropriate emphasis while staying accurate. A short celebratory phrase or
-  emoji is welcome for a genuinely substantial capability, not for every maintenance fix.
-- Write idiomatic English and Polish rather than translating mechanically.
-
-Release Please can place a `feat:` or `fix:` subject directly in the public GitHub Release
-changelog, so review that subject as user-facing copy before committing. For example, prefer
-`feat(desktop): Nestra now has automatic updates 🚀` over
-`feat(desktop): add signed application updates`.
-
-Do not postpone accumulated product-note content to a separate cleanup pull request. Release Please
-continues to own the technical `CHANGELOG.md`; the application release notes are a smaller curated
-summary and must not copy the technical changelog verbatim.
+Write `feat:` / `fix:` commit subjects as user-facing outcomes where possible. Release Please can
+place those subjects in the GitHub Release changelog. Curated in-app copy for the next version is
+batched and redacted by the owner through `/whats-new`; it must not copy `CHANGELOG.md` verbatim.
 
 ## 5. Quality verification loop
 
@@ -294,28 +265,30 @@ Do not request a GitHub Codex pull request review. Do not post `@codex review` o
 turned automatic Codex pull request reviews off. A comment that mentions `@codex review` starts one
 anyway.
 
-## 8. Hand off for manual review
+## 8. Ready for merge pipeline
 
 When all required implementation work, the internal review, and verification are complete on the
 exact current pull-request head:
 
 1. Mark the draft pull request as ready for review when it is still a draft.
 2. Move the GitHub Project item to `Review`.
-3. Stop autonomous implementation work.
-4. Return a short handoff containing only:
-   - issue and pull request;
-   - branch;
-   - the exact reviewed head SHA;
-   - verification result;
-   - whether the internal review produced findings or additional commits;
-   - the main manual checks the user should perform; and
-   - a separate **In-app release notes** section in exactly one form:
-     - `Added` — list the exact English and Polish sentences committed in the pull request;
-     - `Proposed for your decision` — list the exact English and Polish sentences not committed;
-     - `Not needed` — give a short reason.
+3. Record the reviewed **head SHA** and verification evidence on the issue or in the PR description
+   when useful for audit.
+4. Run the internal review in `docs/code-review.md` on the author agent first (not a substitute for
+   jury). Then start a **fresh, independent Grok jury** on a new dispatch per
+   `~/.agents/skills/energia-orchestrator/references/jury.md` (Energia coordinator and standalone
+   `/work` use the same rule for Nestra). The author agent must not be the juror. If independent
+   jury cannot run, **do not merge** to bypass the gate.
+5. When CI is green, jury verdict is `MERGE` on the current head/base SHAs, and section 10 gates pass,
+   execute automatic merge (section 10) without waiting for manual approval.
+6. While CI or jury runs on one pull request, continue unrelated authorized work elsewhere; do not
+   block the whole workflow on a single PR's checks.
 
-The ready pull request is the user's review gate. The user may verify the application manually,
-inspect the code, or do both before approving the exact reviewed pull-request head with `LGTM`.
+Document **In-app release notes** in the completion summary in exactly one form:
+
+- `Added` — exact English and Polish sentences committed in the pull request;
+- `Proposed for your decision` — exact English and Polish sentences not committed;
+- `Not needed` — short reason.
 
 A separate pull request comment is not required merely to announce readiness.
 
@@ -337,34 +310,41 @@ When the user requests changes to the pull request:
 
 New ideas outside the current issue scope should be created as separate GitHub Project work items when the user requests it.
 
-## 10. Merge on LGTM
+## 10. Automatic merge (gated)
 
-A plain `LGTM` in the active conversation authorizes merging the pull request currently under
-discussion and completing its Project transition. Ask one short clarification question only when
-more than one target is plausibly active and the intended pull request cannot be determined
-reliably.
+Merge the selected issue's pull request when **every** condition below is true. If any condition
+fails, fix the blocker or report it; do not merge.
 
-Before merge:
+1. All acceptance criteria for the selected issue are satisfied.
+2. Required tests were executed and reported honestly (`pnpm verify` for Nestra before push).
+3. All required GitHub checks for the pull request head are green.
+4. Independent jury (when required) returned **`Werdykt: MERGE`** for the exact **base** and **head**
+   SHA on the pull request. `DO POPRAWY` or `BLOKADA` blocks merge.
+5. No unresolved **blocking** review findings remain.
+6. The pull request is mergeable (no merge conflicts).
+7. The pull request belongs to the authorized repository and the invoked workflow scope (this issue
+   for `/work`; epic scope for Energia).
+8. GitHub identity rules pass (`docs/development/git-identity.md` for Nestra).
+9. The pull request targets the correct base branch (default `main`).
+10. The current pull request head SHA equals the SHA covered by the jury verdict and internal
+    review. If the head changed after jury approval, invalidate the verdict and re-run jury on the
+    new SHA.
 
-1. Resolve the exact active pull request and issue.
-2. Confirm the pull request is open, not a draft, and targets `main`.
-3. Confirm required CI checks pass.
-4. Confirm the latest internal review covers the exact current pull-request head.
-5. Confirm there are no merge conflicts or unresolved blocking review findings.
-6. Confirm the pull request head has not changed since the version presented for the user's manual
-   review. If it changed after the user's review, do not merge; explain that the new commit needs
-   approval.
+Before merge, re-fetch the pull request and checks. Use merge-claim or equivalent tooling when
+available to avoid merging an unverified SHA.
 
-Then:
+Then (once per pull request; idempotent if already merged):
 
-1. Merge the pull request using the repository's established merge method.
-2. Confirm the linked issue closes and inspect whether automation moved the Project item to `Done`.
-3. Perform exactly one `update_project_item` call through the GitHub Projects integration that sets the item status to `Done`, even when automation already set that value. Resolve the item with `item_owner`, `item_repo`, and `issue_number` so the notification can link to the issue. This idempotent write both completes a missing automation transition and triggers the client notification hook.
-4. Confirm the Project item is `Done`.
-5. Switch the local repository to `main`.
-6. Run `git pull --ff-only`.
-7. Do not delete the local task branch.
-8. Return a short confirmation containing the merged PR and updated `main` state.
+1. Merge using the repository's established merge method without bypassing branch protection.
+2. Confirm the linked issue closed.
+3. Perform exactly one `update_project_item` call through the GitHub Projects integration that sets
+   the item status to `Done`, even when automation already set that value (see
+   `docs/workflows/agent-task-notifications.md`). Do not send duplicate manual notifications.
+4. Settle Orca task/dispatch state for the work item when Energia orchestration is in use.
+5. Rebase or refresh remaining open drafts against updated `main` when branches overlap (merge train).
+6. Switch local `main` to `git pull --ff-only` when working in the implementation clone; do not
+   delete the task branch.
+7. Return a short confirmation: merged PR, merge SHA, Project `Done`, next ready item if any.
 
 ## 11. Recovery and idempotency
 
@@ -376,8 +356,8 @@ Examples:
 - Existing draft PR: inspect its state and continue implementation or review.
 - Existing ready PR whose internal review already covers the current head: continue to section 8.
   Do not wait for a GitHub Codex review and do not request one.
-- Existing ready PR in `Review`: confirm that the internal review covers its exact current head,
-  then wait for feedback or `LGTM`.
+- Existing ready PR in `Review`: confirm internal review and jury cover the exact current head; run
+  section 10 when gates pass, or section 9 when the user requests changes.
 - Existing merged PR: confirm the issue and Project state, update local `main`, and report completion.
 - Closed unmerged PR: stop and ask for direction unless the user's request clearly authorizes reopening or replacing it.
 
