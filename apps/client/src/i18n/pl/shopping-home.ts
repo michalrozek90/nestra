@@ -23,6 +23,7 @@ export const plShoppingHome = {
   openList: 'Otwórz {{name}}',
   menu: 'Działania dla {{name}}',
   rename: 'Zmień nazwę',
+  changeStoreOrder: 'Układ sklepu',
   deleteList: 'Usuń listę',
   createTitle: 'Nowa lista',
   renameTitle: 'Zmień nazwę listy',

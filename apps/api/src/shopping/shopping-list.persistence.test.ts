@@ -637,8 +637,8 @@ describe('shopping list persistence', { concurrency: false }, () => {
     assert.deepEqual(
       stacked.items.map((item) => [item.productId, item.quantity, item.position]),
       [
-        [milk.id, 8, 0],
-        [bread.id, 2, 1],
+        [bread.id, 2, 0],
+        [milk.id, 8, 1],
         [eggs.id, 4, 2],
       ],
     );
@@ -718,6 +718,97 @@ describe('shopping list persistence', { concurrency: false }, () => {
         [bread.id, 0],
         [milk.id, 1],
         [eggs.id, 2],
+      ],
+    );
+  });
+
+  it('re-sorts the active list when its store profile changes', async (testContext) => {
+    if (
+      dataSource === undefined ||
+      shoppingListsService === undefined ||
+      shoppingProductsService === undefined ||
+      shoppingStoreProfilesService === undefined
+    ) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    const milk = await shoppingProductsService.createProduct(
+      ownerId,
+      'Milk',
+      SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+    );
+    const bread = await shoppingProductsService.createProduct(
+      ownerId,
+      'Bread',
+      SHOPPING_BUILT_IN_CATEGORY_IDS.bakery,
+    );
+    const list = await shoppingListsService.createList(ownerId, 'Saturday');
+    await shoppingListsService.addItem(ownerId, list.id, { productId: milk.id, quantity: 2 });
+    await shoppingListsService.addItem(ownerId, list.id, { productId: bread.id, quantity: 1 });
+    const defaultOrder = await shoppingListsService.getList(ownerId, list.id);
+    assert.deepEqual(
+      defaultOrder.items.map((item) => [item.productId, item.quantity]),
+      [
+        [bread.id, 1],
+        [milk.id, 2],
+      ],
+    );
+
+    await shoppingProductsService.updateProduct(ownerId, bread.id, {
+      categoryId: SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+    });
+    const moved = await shoppingListsService.getList(ownerId, list.id);
+    assert.deepEqual(
+      moved.items.map((item) => [item.productId, item.quantity, item.categoryId]),
+      [
+        [milk.id, 2, SHOPPING_BUILT_IN_CATEGORY_IDS.dairy],
+        [bread.id, 1, SHOPPING_BUILT_IN_CATEGORY_IDS.dairy],
+      ],
+    );
+    await shoppingProductsService.updateProduct(ownerId, bread.id, {
+      categoryId: SHOPPING_BUILT_IN_CATEGORY_IDS.bakery,
+    });
+
+    const profile = await shoppingStoreProfilesService.createProfile(ownerId, 'Dairy first');
+    await shoppingStoreProfilesService.replaceOrder(ownerId, profile.id, {
+      categoryIds: [
+        SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+        ...profile.categoryIds.filter(
+          (categoryId) => categoryId !== SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+        ),
+      ],
+    });
+    const selected = await shoppingListsService.updateList(ownerId, list.id, {
+      storeProfileId: profile.id,
+    });
+    assert.equal(selected.storeProfileId, profile.id);
+    assert.deepEqual(
+      selected.items.map((item) => [item.productId, item.quantity, item.categoryId]),
+      [
+        [milk.id, 2, SHOPPING_BUILT_IN_CATEGORY_IDS.dairy],
+        [bread.id, 1, SHOPPING_BUILT_IN_CATEGORY_IDS.bakery],
+      ],
+    );
+
+    const implicitList = await shoppingListsService.createList(ownerId, 'Next trip');
+    await shoppingListsService.addItem(ownerId, implicitList.id, {
+      productId: bread.id,
+      quantity: 3,
+    });
+    await shoppingListsService.addItem(ownerId, implicitList.id, {
+      productId: milk.id,
+      quantity: 4,
+    });
+    const inherited = await shoppingListsService.getList(ownerId, implicitList.id);
+    assert.equal(inherited.storeProfileId, null);
+    assert.deepEqual(
+      inherited.items.map((item) => [item.productId, item.quantity]),
+      [
+        [milk.id, 4],
+        [bread.id, 3],
       ],
     );
   });

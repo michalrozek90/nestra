@@ -76,6 +76,17 @@ export function ShoppingListScreen({
               title={t('rename')}
             />
             <Menu.Item
+              leadingIcon="sort"
+              onPress={() => {
+                setIsMenuOpen(false);
+                router.push({
+                  pathname: '/shopping/[listId]/order',
+                  params: { listId: list.id },
+                });
+              }}
+              title={t('changeStoreOrder')}
+            />
+            <Menu.Item
               leadingIcon="delete"
               onPress={() => {
                 setIsMenuOpen(false);

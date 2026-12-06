@@ -17,6 +17,10 @@ import { ShoppingStorePreferenceEntity } from './entities/shopping-store-prefere
 import { ShoppingStoreProfileCategoryEntity } from './entities/shopping-store-profile-category.entity';
 import { ShoppingStoreProfileEntity } from './entities/shopping-store-profile.entity';
 import {
+  persistShoppingListsUsingProfile,
+  persistShoppingListsWithoutExplicitProfile,
+} from './shopping-list-store-order';
+import {
   lockStoreProfileOrder,
   rememberSelectedStoreProfile,
 } from './shopping-store-profile-order';
@@ -171,6 +175,8 @@ export class ShoppingStoreProfilesService {
         throw this.createProfileNotFoundException();
       }
 
+      await persistShoppingListsUsingProfile(entityManager, userId, profile.id);
+
       return storeProfile;
     });
   }
@@ -185,6 +191,7 @@ export class ShoppingStoreProfilesService {
         profileId,
       );
       await rememberSelectedStoreProfile(entityManager, userId, profileId);
+      await persistShoppingListsWithoutExplicitProfile(entityManager, userId);
 
       return { lastSelectedProfileId: profileId };
     });
@@ -234,6 +241,8 @@ export class ShoppingStoreProfilesService {
       if (deleteResult.affected !== 1) {
         throw this.createProfileNotFoundException();
       }
+
+      await persistShoppingListsWithoutExplicitProfile(entityManager, userId);
     });
   }
 
