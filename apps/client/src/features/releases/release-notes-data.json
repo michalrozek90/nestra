@@ -9,7 +9,8 @@
       "shoppingProductRows",
       "shoppingListOverview",
       "shoppingListStoreOrder",
-      "manualShoppingListOrder"
+      "manualShoppingListOrder",
+      "shoppingCatalog"
     ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },
