@@ -1,5 +1,6 @@
 import {
   shoppingListNameSchema,
+  shoppingPresetNameSchema,
   type ShoppingListItem,
   type ShoppingListSummary,
   type ShoppingPresetSummary,
@@ -20,19 +21,13 @@ export function parseShoppingListName(name: string): string | null {
   return parsedName.success ? parsedName.data : null;
 }
 
-export function isShoppingListId(listId: string): boolean {
-  return z.uuid().safeParse(listId).success;
+export function parseShoppingPresetName(name: string): string | null {
+  const parsedName = shoppingPresetNameSchema.safeParse(name);
+  return parsedName.success ? parsedName.data : null;
 }
 
-export function visibleShoppingLists(
-  lists: readonly ShoppingListSummary[],
-  pendingRemovals: readonly ShoppingRemoval[],
-): readonly ShoppingListSummary[] {
-  const pendingListIds = new Set(
-    pendingRemovals.filter((removal) => removal.kind === 'list').map((removal) => removal.id),
-  );
-
-  return lists.filter((list) => !pendingListIds.has(list.id));
+export function isShoppingListId(listId: string): boolean {
+  return z.uuid().safeParse(listId).success;
 }
 
 export function visibleShoppingPresets(
@@ -44,6 +39,17 @@ export function visibleShoppingPresets(
   );
 
   return presets.filter((preset) => !pendingPresetIds.has(preset.id));
+}
+
+export function visibleShoppingLists(
+  lists: readonly ShoppingListSummary[],
+  pendingRemovals: readonly ShoppingRemoval[],
+): readonly ShoppingListSummary[] {
+  const pendingListIds = new Set(
+    pendingRemovals.filter((removal) => removal.kind === 'list').map((removal) => removal.id),
+  );
+
+  return lists.filter((list) => !pendingListIds.has(list.id));
 }
 
 export function orderedShoppingListItems(

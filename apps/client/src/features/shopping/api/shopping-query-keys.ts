@@ -4,6 +4,9 @@ export const shoppingQueryKeys = {
   list: (userId: string, listId: string) => ['shopping', userId, 'list', listId] as const,
   lists: (userId: string) => ['shopping', userId, 'lists'] as const,
   presets: (userId: string) => ['shopping', userId, 'presets'] as const,
+  preset: (userId: string, presetId: string) => ['shopping', userId, 'preset', presetId] as const,
+  presetCatalog: (userId: string, presetId: string) =>
+    ['shopping', userId, 'preset', presetId, 'catalog'] as const,
   suggestionsRoot: (userId: string) => ['shopping', userId, 'product-suggestions'] as const,
   suggestions: (userId: string, query: string) =>
     ['shopping', userId, 'product-suggestions', query] as const,

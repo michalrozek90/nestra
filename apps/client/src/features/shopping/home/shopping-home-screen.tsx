@@ -1,3 +1,4 @@
+import { SHOPPING_PRESET_LIMIT } from '@nestra/contracts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +14,15 @@ import { getResponsiveLayout } from '@/theme/breakpoints';
 import { sizes, spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import {
+  ShoppingPresetNameDialog,
+  type ShoppingPresetCommand,
+  type ShoppingPresetDialogMode,
+} from '../presets/shopping-preset-name-dialog';
+import { useShoppingPresetHomeMutations } from '../presets/use-shopping-preset-queries';
+import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import type { ShoppingHome } from './shopping-home-api';
 import { ShoppingListNameDialog, type ShoppingListDialogMode } from './shopping-list-name-dialog';
-import type { ShoppingRemoval } from '../undo/shopping-undo-queue';
 import {
   resolveShoppingHomeView,
   visibleShoppingLists,
@@ -40,8 +47,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   const isCompact = getResponsiveLayout(width) === 'compact';
   const params = useLocalSearchParams<{ view?: string | string[] }>();
   const selectedView = resolveShoppingHomeView(params.view);
-  const { homeQuery, pendingRemovals, mutation, runCommand, deleteList, deletePreset } =
-    useShoppingHome(userId);
+  const { homeQuery, pendingRemovals, mutation, runCommand, deleteList } = useShoppingHome(userId);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ShoppingListDialogMode | null>(null);
   const lists = visibleShoppingLists(homeQuery.data?.lists ?? [], pendingRemovals);
@@ -151,11 +157,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
         </View>
       ) : null}
       {homeQuery.data && selectedView === 'presets' ? (
-        <PresetSection
-          deletePreset={deletePreset}
-          home={homeQuery.data}
-          pendingRemovals={pendingRemovals}
-        />
+        <PresetSection home={homeQuery.data} userId={userId} />
       ) : null}
       {dialog ? (
         <ShoppingListNameDialog
@@ -186,59 +188,139 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   );
 }
 
-function PresetSection({
-  home,
-  pendingRemovals,
-  deletePreset,
-}: {
-  readonly home: ShoppingHome;
-  readonly pendingRemovals: readonly ShoppingRemoval[];
-  readonly deletePreset: (preset: { readonly id: string; readonly name: string }) => void;
-}) {
+function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly userId: string }) {
   const { t } = useTranslation('shoppingHome');
+  const { t: tPreset } = useTranslation('shoppingPreset');
+  const router = useRouter();
   const theme = useNestraTheme();
+  const { width } = useWindowDimensions();
+  const isCompact = getResponsiveLayout(width) === 'compact';
+  const { pendingRemovals } = useShoppingUndo();
+  const { savePresetMutation, renamePresetMutation, deletePreset } =
+    useShoppingPresetHomeMutations(userId);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<ShoppingPresetDialogMode | null>(null);
   const presets = visibleShoppingPresets(home.presets, pendingRemovals);
+  const atPresetLimit = home.presets.length >= SHOPPING_PRESET_LIMIT;
+  const presetMutation = dialog?.kind === 'rename' ? renamePresetMutation : savePresetMutation;
 
-  if (presets.length === 0) {
-    return <EmptyState description={t('emptyPresetsDescription')} title={t('emptyPresetsTitle')} />;
+  async function runPresetCommand(command: ShoppingPresetCommand) {
+    try {
+      if (command.kind === 'create') {
+        return await savePresetMutation.mutateAsync({ name: command.name });
+      }
+
+      return await renamePresetMutation.mutateAsync({
+        presetId: command.presetId,
+        name: command.name,
+      });
+    } catch {
+      return null;
+    }
   }
 
   return (
-    <View style={styles.section}>
-      {presets.map((preset) => (
-        <View key={preset.id} style={styles.row}>
-          <View style={styles.rowBody}>
-            <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
-              {preset.name}
-            </Text>
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>
-              {t('entryCount', { count: preset.entryCount })}
-            </Text>
-          </View>
-          <Menu
-            anchor={
-              <IconButton
-                accessibilityLabel={t('menu', { name: preset.name })}
-                icon="dots-vertical"
-                onPress={() => setOpenMenuId(preset.id)}
-              />
+    <>
+      <View style={styles.section}>
+        <Button
+          isDisabled={atPresetLimit}
+          isFullWidth={isCompact}
+          label={tPreset('create')}
+          onPress={() => {
+            savePresetMutation.reset();
+            setDialog({ kind: 'create' });
+          }}
+        />
+        {atPresetLimit ? (
+          <Text style={{ color: theme.colors.onSurfaceVariant }}>
+            {tPreset('presetLimitReached')}
+          </Text>
+        ) : null}
+        {presets.length === 0 ? (
+          <EmptyState description={t('emptyPresetsDescription')} title={t('emptyPresetsTitle')} />
+        ) : (
+          presets.map((preset) => (
+            <View key={preset.id} style={styles.row}>
+              <Pressable
+                accessibilityLabel={tPreset('openPreset', { name: preset.name })}
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/shopping/presets/[presetId]',
+                    params: { presetId: preset.id },
+                  })
+                }
+                style={styles.rowBody}
+              >
+                <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
+                  {preset.name}
+                </Text>
+                <Text style={{ color: theme.colors.onSurfaceVariant }}>
+                  {t('entryCount', { count: preset.entryCount })}
+                </Text>
+              </Pressable>
+              <Menu
+                anchor={
+                  <IconButton
+                    accessibilityLabel={t('menu', { name: preset.name })}
+                    icon="dots-vertical"
+                    onPress={() => setOpenMenuId(preset.id)}
+                  />
+                }
+                onDismiss={() => setOpenMenuId(null)}
+                visible={openMenuId === preset.id}
+              >
+                <Menu.Item
+                  leadingIcon="pencil"
+                  onPress={() => {
+                    setOpenMenuId(null);
+                    renamePresetMutation.reset();
+                    setDialog({ kind: 'rename', presetId: preset.id, name: preset.name });
+                  }}
+                  title={t('rename')}
+                />
+                <Menu.Item
+                  leadingIcon="delete"
+                  onPress={() => {
+                    setOpenMenuId(null);
+                    deletePreset(preset);
+                  }}
+                  title={tPreset('deletePreset')}
+                />
+              </Menu>
+            </View>
+          ))
+        )}
+      </View>
+      {dialog ? (
+        <ShoppingPresetNameDialog
+          hasError={presetMutation.isError}
+          isSaving={presetMutation.isPending}
+          key={dialog.kind === 'rename' ? dialog.presetId : 'create'}
+          mode={dialog}
+          onClose={() => {
+            if (!presetMutation.isPending) {
+              setDialog(null);
             }
-            onDismiss={() => setOpenMenuId(null)}
-            visible={openMenuId === preset.id}
-          >
-            <Menu.Item
-              leadingIcon="delete"
-              onPress={() => {
-                setOpenMenuId(null);
-                deletePreset(preset);
-              }}
-              title={t('deletePreset')}
-            />
-          </Menu>
-        </View>
-      ))}
-    </View>
+          }}
+          onSubmit={(command) => {
+            void runPresetCommand(command).then((preset) => {
+              if (preset === null) {
+                return;
+              }
+
+              setDialog(null);
+              if (command.kind === 'create') {
+                router.push({
+                  pathname: '/shopping/presets/[presetId]',
+                  params: { presetId: preset.id },
+                });
+              }
+            });
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
