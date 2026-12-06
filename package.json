@@ -35,6 +35,7 @@
     "check:git-identity": "node ./scripts/check-git-identity.mjs --with-gh",
     "check:git-identity:quick": "node ./scripts/check-git-identity.mjs",
     "install:git-hooks": "node ./scripts/install-git-hooks.mjs",
+    "postinstall": "node ./scripts/install-git-hooks.mjs",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "lint": "eslint .",
