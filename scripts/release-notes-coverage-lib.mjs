@@ -44,6 +44,7 @@ export function normalizeCoverageMappings(coverageData) {
 
   return coverageData.mappings.map((entry) => ({
     changeId: entry.changeId,
+    commitShas: entry.commitShas ?? [],
     epics: entry.epics ?? [],
     issues: entry.issues ?? [],
     pullRequests: entry.pullRequests ?? [],
@@ -69,6 +70,14 @@ export function resolveCommitCoverage(commit, activeChangeIds, mappings) {
 
     if (issueNumbers.some((issueNumber) => mapping.issues.includes(issueNumber))) {
       return { changeId: mapping.changeId, covered: true, reason: 'metadata-issue' };
+    }
+
+    if (
+      mapping.commitShas.some(
+        (prefix) => commit.sha.startsWith(prefix) || commit.shortSha === prefix,
+      )
+    ) {
+      return { changeId: mapping.changeId, covered: true, reason: 'metadata-commit' };
     }
   }
 
