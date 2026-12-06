@@ -210,10 +210,14 @@ function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly
         return await savePresetMutation.mutateAsync({ name: command.name });
       }
 
-      return await renamePresetMutation.mutateAsync({
-        presetId: command.presetId,
-        name: command.name,
-      });
+      if (command.kind === 'rename') {
+        return await renamePresetMutation.mutateAsync({
+          presetId: command.presetId,
+          name: command.name,
+        });
+      }
+
+      return null;
     } catch {
       return null;
     }

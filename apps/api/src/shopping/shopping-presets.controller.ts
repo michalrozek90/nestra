@@ -34,6 +34,7 @@ import { JwtAuthGuard, type RequestWithAccessToken } from '../auth';
 import { ApiErrorResponseDto } from '../common/api-error-response.dto';
 import { ApiException } from '../common/api.exception';
 import { CreateShoppingPresetDto } from './dto/create-shopping-preset.dto';
+import { CreateShoppingPresetFromListDto } from './dto/create-shopping-preset-from-list.dto';
 import { ReplaceShoppingPresetEntriesDto } from './dto/replace-shopping-preset-entries.dto';
 import { ShoppingPresetRouteParametersDto } from './dto/shopping-preset-route-parameters.dto';
 import { ShoppingPresetSummaryListDto } from './dto/shopping-preset-summary-list.dto';
@@ -76,6 +77,28 @@ export class ShoppingPresetsController {
     @Body() presetInput: CreateShoppingPresetDto,
   ): Promise<ShoppingPreset> {
     return this.shoppingPresetsService.createPreset(
+      this.getAuthenticatedUserId(request),
+      presetInput,
+    );
+  }
+
+  @Post('from-list')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Save an owned shopping list as a new preset without changing the list',
+  })
+  @ApiBody({ type: CreateShoppingPresetFromListDto })
+  @ZodResponse({ status: HttpStatus.CREATED, type: ShoppingPresetDto })
+  @ApiCreatedResponse({ type: ShoppingPresetDto })
+  @ApiBadRequestResponse({ type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ type: ApiErrorResponseDto })
+  @ApiConflictResponse({ type: ApiErrorResponseDto })
+  async createPresetFromList(
+    @Req() request: RequestWithAccessToken,
+    @Body() presetInput: CreateShoppingPresetFromListDto,
+  ): Promise<ShoppingPreset> {
+    return this.shoppingPresetsService.createPresetFromList(
       this.getAuthenticatedUserId(request),
       presetInput,
     );

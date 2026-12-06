@@ -25,6 +25,11 @@ export const createShoppingPresetSchema = z.strictObject({
   entries: z.array(shoppingPresetEntryInputSchema).optional(),
 });
 
+export const createShoppingPresetFromListSchema = z.strictObject({
+  listId: z.uuid(),
+  name: shoppingPresetNameSchema,
+});
+
 export const updateShoppingPresetSchema = z
   .strictObject({
     name: shoppingPresetNameSchema.optional(),
@@ -72,6 +77,7 @@ export const shoppingPresetSummarySchema = z.strictObject({
 export const shoppingPresetSummaryListSchema = z.array(shoppingPresetSummarySchema);
 
 export type CreateShoppingPreset = z.infer<typeof createShoppingPresetSchema>;
+export type CreateShoppingPresetFromList = z.infer<typeof createShoppingPresetFromListSchema>;
 export type UpdateShoppingPreset = z.infer<typeof updateShoppingPresetSchema>;
 export type ReplaceShoppingPresetEntries = z.infer<typeof replaceShoppingPresetEntriesSchema>;
 export type ShoppingPresetRouteParameters = z.infer<typeof shoppingPresetRouteParametersSchema>;

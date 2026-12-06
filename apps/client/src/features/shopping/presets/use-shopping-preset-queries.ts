@@ -25,6 +25,7 @@ import {
 } from './preset-entries';
 import {
   createShoppingPreset,
+  createShoppingPresetFromList,
   deleteShoppingPreset,
   fetchShoppingPreset,
   replaceShoppingPresetEntries,
@@ -310,6 +311,25 @@ export function useShoppingPresetHomeMutations(userId: string) {
     renamePresetMutation,
     deletePreset,
   };
+}
+
+export function useSaveShoppingListAsPresetMutation(userId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { readonly listId: string; readonly name: string }) =>
+      createShoppingPresetFromList({ listId: input.listId, name: input.name }),
+    onSuccess: async (preset) => {
+      queryClient.setQueryData(shoppingQueryKeys.preset(userId, preset.id), preset);
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
+    },
+    onError: (error: unknown, input) => {
+      logger.error('Shopping list could not be saved as a preset', error, {
+        operation: 'createShoppingPresetFromList',
+        listId: input.listId,
+      });
+    },
+  });
 }
 
 export function visiblePresetEntries(

@@ -3,6 +3,8 @@ export const plShoppingPreset = {
   openPreset: 'Otwórz {{name}}',
   deletePreset: 'Usuń preset',
   createTitle: 'Nowy preset',
+  saveListAsPreset: 'Zapisz jako preset',
+  saveListAsPresetTitle: 'Zapisz jako preset',
   renameTitle: 'Zmień nazwę presetu',
   name: 'Nazwa presetu',
   nameDescription: 'Maksymalnie 30 znaków.',
@@ -53,6 +55,9 @@ export const plShoppingPreset = {
     presetNotFound: 'Ten preset nie jest już dostępny.',
     presetLimitReached: 'Masz już 20 presetów.',
     presetEntryLimitReached: 'Ten preset ma już 150 produktów.',
+    listTooLargeForPreset:
+      'Ta lista ma więcej niż 150 produktów, więc nie można z niej utworzyć presetu.',
+    listNotFound: 'Ta lista zakupów nie jest dostępna.',
     validationFailed: 'Sprawdź nazwę i spróbuj ponownie.',
     serviceUnavailable: 'Zakupy są teraz niedostępne. Spróbuj ponownie.',
     unexpected: 'Nie udało się zaktualizować presetu. Spróbuj ponownie.',

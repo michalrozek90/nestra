@@ -5,6 +5,7 @@ import {
   SHOPPING_PRESET_LIMIT,
   shoppingPresetNameSchema,
   type CreateShoppingPreset,
+  type CreateShoppingPresetFromList,
   type ReplaceShoppingPresetEntries,
   type ShoppingPreset,
   type ShoppingPresetEntry,
@@ -16,6 +17,8 @@ import { DataSource, In, QueryFailedError, type EntityManager, type Repository }
 import { ApiException } from '../common/api.exception';
 import { toIsoDateTimeString } from '../common/date-time';
 import { DatabaseConnectionService } from '../database/database-connection.service';
+import { ShoppingListItemEntity } from './entities/shopping-list-item.entity';
+import { ShoppingListEntity } from './entities/shopping-list.entity';
 import { ShoppingPresetEntryEntity } from './entities/shopping-preset-entry.entity';
 import { ShoppingPresetEntity } from './entities/shopping-preset.entity';
 import { ShoppingProductEntity } from './entities/shopping-product.entity';
@@ -100,6 +103,80 @@ export class ShoppingPresetsService {
             userId,
             name: normalizedName,
             storeProfileId: presetInput.storeProfileId ?? null,
+          }),
+        );
+        await this.insertEntries(entityManager, userId, savedPreset.id, entries);
+
+        return await this.readOwnedPreset(
+          presetRepository,
+          entityManager.getRepository(ShoppingPresetEntryEntity),
+          entityManager.getRepository(ShoppingProductEntity),
+          userId,
+          savedPreset.id,
+        );
+      } catch (error: unknown) {
+        if (isShoppingPresetLimit(error)) {
+          throw this.createPresetLimitException();
+        }
+
+        if (isShoppingPresetEntryLimit(error)) {
+          throw this.createEntryLimitException();
+        }
+
+        throw error;
+      }
+    });
+  }
+
+  async createPresetFromList(
+    userId: string,
+    presetInput: CreateShoppingPresetFromList,
+  ): Promise<ShoppingPreset> {
+    await this.databaseConnectionService.verifyConnection();
+    const normalizedName = this.parsePresetName(presetInput.name);
+
+    return this.dataSource.transaction(async (entityManager) => {
+      await lockShoppingPresetCatalog(entityManager, userId);
+      const presetRepository = entityManager.getRepository(ShoppingPresetEntity);
+      const presetCount = await presetRepository.count({ where: { userId } });
+
+      if (presetCount >= SHOPPING_PRESET_LIMIT) {
+        throw this.createPresetLimitException();
+      }
+
+      const list = await entityManager.getRepository(ShoppingListEntity).findOne({
+        where: { id: presetInput.listId, userId },
+      });
+
+      if (list === null) {
+        throw this.createListNotFoundException();
+      }
+
+      const items = await entityManager.getRepository(ShoppingListItemEntity).find({
+        where: { listId: list.id },
+        order: { position: 'ASC', id: 'ASC' },
+      });
+      const entries = items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+      }));
+
+      this.assertEntryShape(entries);
+
+      if (list.storeProfileId !== null) {
+        await this.shoppingStoreProfilesService.assertOwnedStoreProfile(
+          entityManager,
+          userId,
+          list.storeProfileId,
+        );
+      }
+
+      try {
+        const savedPreset = await presetRepository.save(
+          presetRepository.create({
+            userId,
+            name: normalizedName,
+            storeProfileId: list.storeProfileId,
           }),
         );
         await this.insertEntries(entityManager, userId, savedPreset.id, entries);
@@ -363,6 +440,14 @@ export class ShoppingPresetsService {
     }
 
     return parsedName.data;
+  }
+
+  private createListNotFoundException(): ApiException {
+    return new ApiException(
+      'SHOPPING_LIST_NOT_FOUND',
+      'The shopping list is missing or is not owned by the authenticated user.',
+      HttpStatus.NOT_FOUND,
+    );
   }
 
   private createPresetNotFoundException(): ApiException {

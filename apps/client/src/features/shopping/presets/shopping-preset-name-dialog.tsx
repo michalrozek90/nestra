@@ -11,16 +11,19 @@ import { parseShoppingPresetName } from '../home/shopping-home-state';
 
 export type ShoppingPresetDialogMode =
   | { readonly kind: 'create' }
+  | { readonly kind: 'saveFromList' }
   | { readonly kind: 'rename'; readonly presetId: string; readonly name: string };
 
 export type ShoppingPresetCommand =
   | { readonly kind: 'create'; readonly name: string }
+  | { readonly kind: 'saveFromList'; readonly name: string }
   | { readonly kind: 'rename'; readonly presetId: string; readonly name: string };
 
 type ShoppingPresetNameDialogProps = {
   readonly mode: ShoppingPresetDialogMode;
   readonly isSaving: boolean;
   readonly hasError: boolean;
+  readonly errorMessage?: string;
   readonly onClose: () => void;
   readonly onSubmit: (command: ShoppingPresetCommand) => void;
 };
@@ -29,6 +32,7 @@ export function ShoppingPresetNameDialog({
   mode,
   isSaving,
   hasError,
+  errorMessage,
   onClose,
   onSubmit,
 }: ShoppingPresetNameDialogProps) {
@@ -42,11 +46,17 @@ export function ShoppingPresetNameDialog({
       return;
     }
 
-    onSubmit(
-      mode.kind === 'create'
-        ? { kind: 'create', name: parsedName }
-        : { kind: 'rename', presetId: mode.presetId, name: parsedName },
-    );
+    if (mode.kind === 'create') {
+      onSubmit({ kind: 'create', name: parsedName });
+      return;
+    }
+
+    if (mode.kind === 'saveFromList') {
+      onSubmit({ kind: 'saveFromList', name: parsedName });
+      return;
+    }
+
+    onSubmit({ kind: 'rename', presetId: mode.presetId, name: parsedName });
   }
 
   return (
@@ -68,14 +78,20 @@ export function ShoppingPresetNameDialog({
           />
           {hasError ? (
             <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
-              {t('saveError')}
+              {errorMessage ?? t('saveError')}
             </Text>
           ) : null}
         </>
       }
       dismissable={!isSaving}
       onDismiss={onClose}
-      title={mode.kind === 'create' ? t('createTitle') : t('renameTitle')}
+      title={
+        mode.kind === 'rename'
+          ? t('renameTitle')
+          : mode.kind === 'saveFromList'
+            ? t('saveListAsPresetTitle')
+            : t('createTitle')
+      }
       visible
     >
       <Button isDisabled={isSaving} label={t('cancel')} onPress={onClose} variant="secondary" />

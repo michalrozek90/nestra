@@ -1,9 +1,11 @@
 import {
+  createShoppingPresetFromListSchema,
   createShoppingPresetSchema,
   replaceShoppingPresetEntriesSchema,
   shoppingPresetSchema,
   updateShoppingPresetSchema,
   type CreateShoppingPreset,
+  type CreateShoppingPresetFromList,
   type ReplaceShoppingPresetEntries,
   type ShoppingPreset,
   type UpdateShoppingPreset,
@@ -24,6 +26,16 @@ export async function createShoppingPreset(input: CreateShoppingPreset): Promise
   const response = await apiClient.post<unknown>(
     '/shopping/presets',
     createShoppingPresetSchema.parse(input),
+  );
+  return shoppingPresetSchema.parse(response.data);
+}
+
+export async function createShoppingPresetFromList(
+  input: CreateShoppingPresetFromList,
+): Promise<ShoppingPreset> {
+  const response = await apiClient.post<unknown>(
+    '/shopping/presets/from-list',
+    createShoppingPresetFromListSchema.parse(input),
   );
   return shoppingPresetSchema.parse(response.data);
 }

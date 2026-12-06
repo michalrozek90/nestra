@@ -1,3 +1,4 @@
+import { SHOPPING_PRESET_ENTRY_LIMIT } from '@nestra/contracts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,12 @@ import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import { getShoppingPresetErrorTranslationKey } from '../presets/shopping-preset-error';
+import {
+  ShoppingPresetNameDialog,
+  type ShoppingPresetCommand,
+} from '../presets/shopping-preset-name-dialog';
+import { useSaveShoppingListAsPresetMutation } from '../presets/use-shopping-preset-queries';
 import { ShoppingProductListSection } from '../components/shopping-product-list-screen';
 import { isShoppingListMissing } from './shopping-home-api';
 import { ShoppingListNameDialog } from './shopping-list-name-dialog';
@@ -24,18 +31,27 @@ export function ShoppingListScreen({
   readonly listId: string;
 }) {
   const { t } = useTranslation('shoppingHome');
+  const { t: tPreset } = useTranslation('shoppingPreset');
   const router = useRouter();
   const theme = useNestraTheme();
   const { listQuery, isListIdValid, mutation, runCommand, deleteList } = useShoppingList(
     userId,
     listId,
   );
+  const saveListAsPresetMutation = useSaveShoppingListAsPresetMutation(userId);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
+  const [isSavingAsPreset, setIsSavingAsPreset] = useState(false);
+  const [saveAsPresetErrorMessage, setSaveAsPresetErrorMessage] = useState<string | undefined>();
   const list = listQuery.data;
   const isMissing =
     !isListIdValid || (list === undefined && isShoppingListMissing(listQuery.error));
   const showLoadFailure = !list && (listQuery.isError || !isListIdValid);
+  const saveAsPresetDialogErrorMessage =
+    saveAsPresetErrorMessage ??
+    (saveListAsPresetMutation.isError
+      ? tPreset(getShoppingPresetErrorTranslationKey(saveListAsPresetMutation.error))
+      : undefined);
 
   function leaveList() {
     if (router.canGoBack()) {
@@ -74,6 +90,18 @@ export function ShoppingListScreen({
               }}
               title={t('rename')}
             />
+            {list.items.length > 0 ? (
+              <Menu.Item
+                leadingIcon="content-save"
+                onPress={() => {
+                  setIsMenuOpen(false);
+                  saveListAsPresetMutation.reset();
+                  setSaveAsPresetErrorMessage(undefined);
+                  setIsSavingAsPreset(true);
+                }}
+                title={tPreset('saveListAsPreset')}
+              />
+            ) : null}
             <Menu.Item
               leadingIcon="sort"
               onPress={() => {
@@ -127,6 +155,44 @@ export function ShoppingListScreen({
         </View>
       ) : null}
       {list ? <ShoppingProductListSection fixedListId={listId} layout="detail" /> : null}
+      {isSavingAsPreset && list ? (
+        <ShoppingPresetNameDialog
+          {...(saveAsPresetDialogErrorMessage !== undefined
+            ? { errorMessage: saveAsPresetDialogErrorMessage }
+            : {})}
+          hasError={saveListAsPresetMutation.isError || saveAsPresetErrorMessage !== undefined}
+          isSaving={saveListAsPresetMutation.isPending}
+          mode={{ kind: 'saveFromList' }}
+          onClose={() => {
+            if (!saveListAsPresetMutation.isPending) {
+              setIsSavingAsPreset(false);
+              setSaveAsPresetErrorMessage(undefined);
+            }
+          }}
+          onSubmit={(command: ShoppingPresetCommand) => {
+            if (command.kind !== 'saveFromList') {
+              return;
+            }
+
+            if (list.items.length > SHOPPING_PRESET_ENTRY_LIMIT) {
+              setSaveAsPresetErrorMessage(tPreset('errors.listTooLargeForPreset'));
+              return;
+            }
+
+            void saveListAsPresetMutation
+              .mutateAsync({ listId: list.id, name: command.name })
+              .then((preset) => {
+                setIsSavingAsPreset(false);
+                setSaveAsPresetErrorMessage(undefined);
+                router.push({
+                  pathname: '/shopping/presets/[presetId]',
+                  params: { presetId: preset.id },
+                });
+              })
+              .catch(() => undefined);
+          }}
+        />
+      ) : null}
       {isRenaming && list ? (
         <ShoppingListNameDialog
           hasError={mutation.isError}
