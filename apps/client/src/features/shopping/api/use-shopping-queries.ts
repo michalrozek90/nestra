@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/infrastructure/auth/auth-provider';
 import { logger } from '@/infrastructure/logging/logger';
 import type { ShoppingProductAddPlan } from '../plan-shopping-product-add';
+import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
   addShoppingListItem,
   addShoppingListItemEnsuringList,
@@ -58,9 +59,13 @@ export function useShoppingProductSuggestionsQuery(query: string) {
 export function useAddShoppingListItemMutation() {
   const queryClient = useQueryClient();
   const userId = useShoppingUserId();
+  const { commitPendingRemovals } = useShoppingUndo();
 
   return useMutation({
-    mutationFn: (plan: ShoppingProductAddPlan): Promise<ShoppingList> => addShoppingProduct(plan),
+    mutationFn: async (plan: ShoppingProductAddPlan): Promise<ShoppingList> => {
+      await commitPendingRemovals();
+      return addShoppingProduct(plan);
+    },
     onSuccess: async () => {
       if (userId === null) {
         return;

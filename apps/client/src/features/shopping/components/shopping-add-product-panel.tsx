@@ -27,7 +27,18 @@ export function ShoppingAddProductPanel() {
   );
 }
 
-export function ShoppingAddProductSection() {
+type ShoppingAddProductTarget = {
+  readonly id: string;
+  readonly name: string;
+};
+
+export function ShoppingAddProductSection({
+  fixedTargetList,
+  showHeader = true,
+}: {
+  readonly fixedTargetList?: ShoppingAddProductTarget;
+  readonly showHeader?: boolean;
+} = {}) {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
   const [draftName, setDraftName] = useState('');
@@ -36,11 +47,12 @@ export function ShoppingAddProductSection() {
   const suggestionsQuery = useShoppingProductSuggestionsQuery(suggestionQueryText);
   const addItemMutation = useAddShoppingListItemMutation();
   const targetList =
-    listsQuery.data === undefined ? null : selectLatestShoppingList(listsQuery.data);
+    fixedTargetList ??
+    (listsQuery.data === undefined ? null : selectLatestShoppingList(listsQuery.data));
   const suggestions = suggestionsQuery.data ?? [];
   const newListName = t('defaultListName');
   const addControls = getShoppingAddControls({
-    listsReady: listsQuery.isSuccess,
+    listsReady: fixedTargetList !== undefined || listsQuery.isSuccess,
     isSubmitting: addItemMutation.isPending,
     draftName,
     existingListId: targetList?.id ?? null,
@@ -84,19 +96,19 @@ export function ShoppingAddProductSection() {
 
   const errorMessage = getVisibleErrorMessage({
     addError: addItemMutation.isError ? addItemMutation.error : null,
-    listsError: listsQuery.isError ? listsQuery.error : null,
+    listsError: fixedTargetList === undefined && listsQuery.isError ? listsQuery.error : null,
     suggestionsError: suggestionsQuery.isError ? suggestionsQuery.error : null,
     translate: t,
   });
 
   return (
     <View style={styles.content}>
-      <Header description={t('addDescription')} title={t('title')} />
-      {listsQuery.isPending ? (
+      {showHeader ? <Header description={t('addDescription')} title={t('title')} /> : null}
+      {fixedTargetList === undefined && listsQuery.isPending ? (
         <Loader accessibilityLabel={t('loading')} />
       ) : (
         <>
-          {listsQuery.isSuccess ? (
+          {fixedTargetList !== undefined || listsQuery.isSuccess ? (
             <Text style={[styles.listContext, { color: theme.colors.onSurfaceVariant }]}>
               {targetList === null
                 ? t('addNoListDescription')

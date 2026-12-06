@@ -63,7 +63,7 @@ export class ShoppingUndoQueue {
   private nextBatchId = 0;
   private expiryTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly committing = new Set<QueuedRemoval>();
-  private isCommitting = false;
+  private commitPromise: Promise<void> | null = null;
   private readonly listeners = new Set<() => void>();
   private snapshot: UndoSnapshot = {
     activeBatch: null,
@@ -134,6 +134,12 @@ export class ShoppingUndoQueue {
     this.publish(false);
   };
 
+  readonly commitPendingRemovals = async (): Promise<void> => {
+    this.finalizeActiveBatch();
+    this.publish();
+    await this.commitRemovals();
+  };
+
   reset(): void {
     this.clearActiveBatch();
     this.committing.clear();
@@ -153,12 +159,18 @@ export class ShoppingUndoQueue {
     this.clearActiveBatch();
   }
 
-  private async commitRemovals(): Promise<void> {
-    if (this.isCommitting) {
-      return;
+  private commitRemovals(): Promise<void> {
+    if (this.committing.size === 0) {
+      return Promise.resolve();
     }
 
-    this.isCommitting = true;
+    this.commitPromise ??= this.runCommitRemovals().finally(() => {
+      this.commitPromise = null;
+    });
+    return this.commitPromise;
+  }
+
+  private async runCommitRemovals(): Promise<void> {
     for (const operation of this.committing) {
       let hasCommitError = false;
       try {
@@ -172,7 +184,6 @@ export class ShoppingUndoQueue {
         this.publish(hasCommitError || this.snapshot.hasCommitError);
       }
     }
-    this.isCommitting = false;
   }
 
   private publish(hasCommitError = this.snapshot.hasCommitError): void {

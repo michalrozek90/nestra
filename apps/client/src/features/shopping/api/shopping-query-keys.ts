@@ -3,9 +3,11 @@ export const shoppingQueryKeys = {
   home: (userId: string) => ['shopping', userId, 'home'] as const,
   list: (userId: string, listId: string) => ['shopping', userId, 'list', listId] as const,
   lists: (userId: string) => ['shopping', userId, 'lists'] as const,
+  presets: (userId: string) => ['shopping', userId, 'presets'] as const,
   suggestionsRoot: (userId: string) => ['shopping', userId, 'product-suggestions'] as const,
   suggestions: (userId: string, query: string) =>
     ['shopping', userId, 'product-suggestions', query] as const,
+  signedOutPresets: ['shopping-signed-out', 'presets'] as const,
   signedOutLists: ['shopping-signed-out', 'lists'] as const,
   signedOutListDetail: ['shopping-signed-out', 'list-detail'] as const,
   signedOutSuggestions: (query: string) =>

@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, Menu, Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
-import { EmptyState } from '@/components/empty-state';
 import { Header } from '@/components/header';
 import { Loader } from '@/components/loader';
 import { Screen } from '@/components/screen';
@@ -127,12 +126,7 @@ export function ShoppingListScreen({
           ) : null}
         </View>
       ) : null}
-      {list && list.items.length === 0 ? (
-        <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
-      ) : null}
-      {list && list.items.length > 0 ? (
-        <ShoppingProductListSection fixedListId={listId} layout="detail" />
-      ) : null}
+      {list ? <ShoppingProductListSection fixedListId={listId} layout="detail" /> : null}
       {isRenaming && list ? (
         <ShoppingListNameDialog
           hasError={mutation.isError}
