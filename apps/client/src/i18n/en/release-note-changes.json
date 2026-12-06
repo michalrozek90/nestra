@@ -6,6 +6,7 @@
   "manualShoppingListOrder": "You can arrange a shopping list by hand.",
   "shoppingCatalog": "You can manage shopping categories and remembered products.",
   "shoppingDeleteUndo": "You can undo deleting a shopping list or preset.",
+  "shoppingSettings": "You can open product, category, and store settings from Shopping.",
   "quietFirstLaunch": "You’ll only see the updates you missed.",
   "whatsNewHistory": "Earlier updates are in \"What’s new\" in Settings.",
   "deleteAccount": "You can permanently delete your account in \"Settings\".",
