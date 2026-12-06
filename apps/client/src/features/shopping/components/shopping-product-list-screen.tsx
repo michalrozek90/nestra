@@ -33,6 +33,18 @@ type ShoppingProductNameEdit = {
 };
 
 export function ShoppingProductListScreen() {
+  return (
+    <Screen contentStyle={styles.screenContent} isScrollable={false}>
+      <ShoppingProductListSection layout="standalone" />
+    </Screen>
+  );
+}
+
+export function ShoppingProductListSection({
+  layout,
+}: {
+  readonly layout: 'embedded' | 'standalone';
+}) {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
   const { fontScale } = useWindowDimensions();
@@ -109,18 +121,28 @@ export function ShoppingProductListScreen() {
   });
   const isLoading =
     summariesQuery.isPending || (activeList !== null && listQuery.isPending && items.length === 0);
+  const showSummariesLoadFailure =
+    summariesQuery.isError && summariesQuery.data === undefined && !updateMutation.isError;
+  const showListLoadFailure =
+    activeList !== null &&
+    listQuery.isError &&
+    listQuery.data === undefined &&
+    !updateMutation.isError;
 
   return (
-    <Screen contentStyle={styles.screenContent} isScrollable={false}>
-      <Header
-        description={activeList === null ? t('description') : activeList.name}
-        title={t('title')}
-      />
+    <View style={styles.section}>
+      {layout === 'standalone' ? (
+        <Header
+          description={activeList === null ? t('description') : activeList.name}
+          title={t('title')}
+        />
+      ) : activeList !== null ? (
+        <Header description={t('listRowsDescription')} title={activeList.name} />
+      ) : null}
       {isLoading ? (
         <Loader accessibilityLabel={t('loading')} />
-      ) : summariesQuery.isSuccess && activeList === null ? (
-        <EmptyState description={t('noListDescription')} title={t('noListTitle')} />
-      ) : listQuery.isSuccess && items.length === 0 ? (
+      ) : summariesQuery.isSuccess && activeList === null ? null : listQuery.isSuccess &&
+        items.length === 0 ? (
         <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
       ) : listQuery.isSuccess ? (
         <FlatList
@@ -158,12 +180,14 @@ export function ShoppingProductListScreen() {
           style={styles.list}
         />
       ) : null}
-      {errorMessage === null ? null : (
+      {errorMessage === null || (items.length > 0 && !updateMutation.isError) ? null : (
         <View style={styles.errorBlock}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
             {errorMessage}
           </Text>
-          <Button label={t('retry')} onPress={retryVisibleError} variant="secondary" />
+          {showSummariesLoadFailure || showListLoadFailure || updateMutation.isError ? (
+            <Button label={t('retry')} onPress={retryVisibleError} variant="secondary" />
+          ) : null}
         </View>
       )}
       {nameEdit === null ? null : (
@@ -187,7 +211,7 @@ export function ShoppingProductListScreen() {
           visible
         />
       )}
-    </Screen>
+    </View>
   );
 }
 
@@ -222,5 +246,9 @@ const styles = StyleSheet.create({
   },
   screenContent: {
     flex: 1,
+  },
+  section: {
+    flex: 1,
+    gap: spacing.md,
   },
 });

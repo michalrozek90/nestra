@@ -1,51 +1,39 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
-import {
-  isShoppingListQueryForOtherAccount,
-  shoppingListQueryKeys,
-} from './shopping-list-query-keys';
+import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from './shopping-query-keys';
 
 const accountA = '11111111-1111-4111-8111-111111111111';
 const accountB = '22222222-2222-4222-8222-222222222222';
 
 describe('shopping list query account scope', () => {
   it('keeps each account on its own list keys', () => {
-    expect(shoppingListQueryKeys.summaries(accountA)).not.toEqual(
-      shoppingListQueryKeys.summaries(accountB),
-    );
-    expect(shoppingListQueryKeys.detail(accountA, 'list')).not.toEqual(
-      shoppingListQueryKeys.detail(accountB, 'list'),
+    expect(shoppingQueryKeys.lists(accountA)).not.toEqual(shoppingQueryKeys.lists(accountB));
+    expect(shoppingQueryKeys.list(accountA, 'list')).not.toEqual(
+      shoppingQueryKeys.list(accountB, 'list'),
     );
   });
 
   it('removes the previous account cache when the session changes and on sign-out', () => {
     const queryClient = new QueryClient();
-    queryClient.setQueryData(shoppingListQueryKeys.summaries(accountA), [{ id: 'list-a' }]);
-    queryClient.setQueryData(shoppingListQueryKeys.detail(accountA, 'list-a'), { id: 'list-a' });
-    queryClient.setQueryData(shoppingListQueryKeys.summaries(accountB), [{ id: 'list-b' }]);
+    queryClient.setQueryData(shoppingQueryKeys.lists(accountA), [{ id: 'list-a' }]);
+    queryClient.setQueryData(shoppingQueryKeys.list(accountA, 'list-a'), { id: 'list-a' });
+    queryClient.setQueryData(shoppingQueryKeys.lists(accountB), [{ id: 'list-b' }]);
 
-    forgetOtherShoppingListAccounts(queryClient, accountB);
+    forgetOtherShoppingAccounts(queryClient, accountB);
 
-    expect(queryClient.getQueryData(shoppingListQueryKeys.summaries(accountA))).toBeUndefined();
-    expect(
-      queryClient.getQueryData(shoppingListQueryKeys.detail(accountA, 'list-a')),
-    ).toBeUndefined();
-    expect(queryClient.getQueryData(shoppingListQueryKeys.summaries(accountB))).toEqual([
-      { id: 'list-b' },
-    ]);
+    expect(queryClient.getQueryData(shoppingQueryKeys.lists(accountA))).toBeUndefined();
+    expect(queryClient.getQueryData(shoppingQueryKeys.list(accountA, 'list-a'))).toBeUndefined();
+    expect(queryClient.getQueryData(shoppingQueryKeys.lists(accountB))).toEqual([{ id: 'list-b' }]);
 
-    forgetOtherShoppingListAccounts(queryClient, null);
+    forgetOtherShoppingAccounts(queryClient, null);
 
-    expect(queryClient.getQueryData(shoppingListQueryKeys.summaries(accountB))).toBeUndefined();
+    expect(queryClient.getQueryData(shoppingQueryKeys.lists(accountB))).toBeUndefined();
   });
 });
 
-function forgetOtherShoppingListAccounts(
-  queryClient: QueryClient,
-  activeUserId: string | null,
-): void {
+function forgetOtherShoppingAccounts(queryClient: QueryClient, activeUserId: string | null): void {
   queryClient.removeQueries({
-    predicate: (query) => isShoppingListQueryForOtherAccount(query.queryKey, activeUserId),
+    predicate: (query) => isShoppingQueryForOtherAccount(query.queryKey, activeUserId),
   });
 }

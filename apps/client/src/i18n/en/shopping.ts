@@ -3,7 +3,9 @@ import { SHOPPING_BUILT_IN_CATEGORY_LABELS } from '@nestra/contracts';
 export const enShopping = {
   categories: SHOPPING_BUILT_IN_CATEGORY_LABELS.en,
   title: 'Shopping',
+  addDescription: 'Add a product from memory, or type a new one.',
   description: 'Each product stays on one row. Change the quantity or edit the name.',
+  listRowsDescription: 'Each product stays on one row. Change the quantity or edit the name.',
   addingToList: 'Adding to {{listName}}',
   defaultListName: 'Shopping list',
   addProductLabel: 'Product name',
@@ -14,6 +16,7 @@ export const enShopping = {
   noRememberedProducts: 'Products you add are remembered for next time.',
   noMatches: 'No remembered products match that name.',
   noListTitle: 'No shopping list yet',
+  addNoListDescription: 'The first product you add starts a shopping list.',
   noListDescription: 'Products from a shopping list will show up here.',
   emptyListTitle: 'No products yet',
   emptyListDescription: 'Products you add appear here as rows.',

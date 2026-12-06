@@ -20,6 +20,14 @@ import { getShoppingAddErrorTranslationKey } from '../shopping-add-error';
 import { AddShoppingProductField } from './add-shopping-product-field';
 
 export function ShoppingAddProductPanel() {
+  return (
+    <Screen>
+      <ShoppingAddProductSection />
+    </Screen>
+  );
+}
+
+export function ShoppingAddProductSection() {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
   const [draftName, setDraftName] = useState('');
@@ -82,46 +90,44 @@ export function ShoppingAddProductPanel() {
   });
 
   return (
-    <Screen>
-      <View style={styles.content}>
-        <Header description={t('description')} title={t('title')} />
-        {listsQuery.isPending ? (
-          <Loader accessibilityLabel={t('loading')} />
-        ) : (
-          <>
-            {listsQuery.isSuccess ? (
-              <Text style={[styles.listContext, { color: theme.colors.onSurfaceVariant }]}>
-                {targetList === null
-                  ? t('noListDescription')
-                  : t('addingToList', { listName: targetList.name })}
-              </Text>
-            ) : null}
-            <AddShoppingProductField
-              addProductAction={t('addProductAction')}
-              addProductLabel={t('addProductLabel')}
-              addProductPlaceholder={t('addProductPlaceholder')}
-              canAddFreeText={addControls.canAddFreeText}
-              canSelectSuggestion={addControls.canSelectSuggestion}
-              draftName={draftName}
-              emptySuggestionsLabel={getEmptySuggestionsLabel(suggestionQueryText, suggestions, t)}
-              isLoadingSuggestions={suggestionsQuery.isPending}
-              isSubmitting={addItemMutation.isPending}
-              onAddFreeText={addFreeText}
-              onAddSuggestion={addSuggestion}
-              onChangeDraftName={setDraftName}
-              suggestionActionLabel={(productName) => t('suggestionAction', { productName })}
-              suggestions={suggestions}
-              suggestionsLabel={t('suggestionsLabel')}
-            />
-          </>
-        )}
-        {errorMessage === null ? null : (
-          <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
-            {errorMessage}
-          </Text>
-        )}
-      </View>
-    </Screen>
+    <View style={styles.content}>
+      <Header description={t('addDescription')} title={t('title')} />
+      {listsQuery.isPending ? (
+        <Loader accessibilityLabel={t('loading')} />
+      ) : (
+        <>
+          {listsQuery.isSuccess ? (
+            <Text style={[styles.listContext, { color: theme.colors.onSurfaceVariant }]}>
+              {targetList === null
+                ? t('addNoListDescription')
+                : t('addingToList', { listName: targetList.name })}
+            </Text>
+          ) : null}
+          <AddShoppingProductField
+            addProductAction={t('addProductAction')}
+            addProductLabel={t('addProductLabel')}
+            addProductPlaceholder={t('addProductPlaceholder')}
+            canAddFreeText={addControls.canAddFreeText}
+            canSelectSuggestion={addControls.canSelectSuggestion}
+            draftName={draftName}
+            emptySuggestionsLabel={getEmptySuggestionsLabel(suggestionQueryText, suggestions, t)}
+            isLoadingSuggestions={suggestionsQuery.isPending}
+            isSubmitting={addItemMutation.isPending}
+            onAddFreeText={addFreeText}
+            onAddSuggestion={addSuggestion}
+            onChangeDraftName={setDraftName}
+            suggestionActionLabel={(productName) => t('suggestionAction', { productName })}
+            suggestions={suggestions}
+            suggestionsLabel={t('suggestionsLabel')}
+          />
+        </>
+      )}
+      {errorMessage === null ? null : (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
+          {errorMessage}
+        </Text>
+      )}
+    </View>
   );
 }
 

@@ -4,40 +4,35 @@ import { useEffect } from 'react';
 
 import { useAuth } from '@/infrastructure/auth/auth-provider';
 import { logger } from '@/infrastructure/logging/logger';
+
 import {
   getShoppingList,
   listShoppingListSummaries,
   updateShoppingListItem,
 } from './shopping-list-api';
-import {
-  isShoppingListQueryForOtherAccount,
-  shoppingListQueryKeys,
-} from './shopping-list-query-keys';
+import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from './shopping-query-keys';
 
 function useShoppingUserId(): string | null {
   const { user } = useAuth();
   return user?.id ?? null;
 }
 
-function useDropShoppingListQueriesFromOtherAccounts(userId: string | null): void {
+function useDropShoppingQueriesFromOtherAccounts(userId: string | null): void {
   const queryClient = useQueryClient();
 
   useEffect(() => {
     queryClient.removeQueries({
-      predicate: (query) => isShoppingListQueryForOtherAccount(query.queryKey, userId),
+      predicate: (query) => isShoppingQueryForOtherAccount(query.queryKey, userId),
     });
   }, [queryClient, userId]);
 }
 
 export function useShoppingListSummariesQuery() {
   const userId = useShoppingUserId();
-  useDropShoppingListQueriesFromOtherAccounts(userId);
+  useDropShoppingQueriesFromOtherAccounts(userId);
 
   return useQuery({
-    queryKey:
-      userId === null
-        ? shoppingListQueryKeys.signedOutSummaries
-        : shoppingListQueryKeys.summaries(userId),
+    queryKey: userId === null ? shoppingQueryKeys.signedOutLists : shoppingQueryKeys.lists(userId),
     queryFn: listShoppingListSummaries,
     enabled: userId !== null,
     refetchOnWindowFocus: true,
@@ -46,13 +41,13 @@ export function useShoppingListSummariesQuery() {
 
 export function useShoppingListQuery(listId: string | null) {
   const userId = useShoppingUserId();
-  useDropShoppingListQueriesFromOtherAccounts(userId);
+  useDropShoppingQueriesFromOtherAccounts(userId);
 
   return useQuery({
     queryKey:
       userId === null || listId === null
-        ? shoppingListQueryKeys.signedOutDetail
-        : shoppingListQueryKeys.detail(userId, listId),
+        ? shoppingQueryKeys.signedOutListDetail
+        : shoppingQueryKeys.list(userId, listId),
     queryFn: () => {
       if (listId === null) {
         throw new Error('A shopping list is required.');
@@ -80,10 +75,8 @@ export function useUpdateShoppingListItemMutation() {
         return;
       }
 
-      queryClient.setQueryData(shoppingListQueryKeys.detail(userId, list.id), list);
-      await queryClient.invalidateQueries({
-        queryKey: shoppingListQueryKeys.summaries(userId),
-      });
+      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
     onError: async (error: unknown, input) => {
       logger.error('Shopping-list product could not be updated', error, {
@@ -97,7 +90,7 @@ export function useUpdateShoppingListItemMutation() {
       }
 
       await queryClient.invalidateQueries({
-        queryKey: shoppingListQueryKeys.detail(userId, input.listId),
+        queryKey: shoppingQueryKeys.list(userId, input.listId),
       });
     },
   });

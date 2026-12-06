@@ -3,7 +3,9 @@ import { SHOPPING_BUILT_IN_CATEGORY_LABELS } from '@nestra/contracts';
 export const plShopping = {
   categories: SHOPPING_BUILT_IN_CATEGORY_LABELS.pl,
   title: 'Zakupy',
+  addDescription: 'Dodaj produkt z pamięci albo wpisz nowy.',
   description: 'Każdy produkt jest w osobnym wierszu. Zmień ilość albo edytuj nazwę.',
+  listRowsDescription: 'Każdy produkt jest w osobnym wierszu. Zmień ilość albo edytuj nazwę.',
   addingToList: 'Dodawanie do listy {{listName}}',
   defaultListName: 'Lista zakupów',
   addProductLabel: 'Nazwa produktu',
@@ -14,6 +16,7 @@ export const plShopping = {
   noRememberedProducts: 'Dodane produkty zostaną zapamiętane na później.',
   noMatches: 'Żaden zapamiętany produkt nie pasuje do tej nazwy.',
   noListTitle: 'Nie ma jeszcze listy zakupów',
+  addNoListDescription: 'Pierwszy dodany produkt zaczyna listę zakupów.',
   noListDescription: 'Produkty z listy zakupów pojawią się tutaj.',
   emptyListTitle: 'Brak produktów',
   emptyListDescription: 'Dodane produkty pojawią się tutaj jako wiersze.',
