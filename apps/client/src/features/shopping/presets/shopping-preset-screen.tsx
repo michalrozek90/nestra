@@ -227,6 +227,7 @@ export function ShoppingPresetScreen({
           }
           renderItem={({ item }) => (
             <ShoppingProductRow
+              interactionMode="edit"
               decreaseLabel={
                 nextShoppingListQuantity(item.quantity, 'decrement') === null
                   ? t('decreaseUnavailable', { productName: item.name })
@@ -249,10 +250,10 @@ export function ShoppingPresetScreen({
               onIncrease={() => {
                 changeEntryQuantity(item, 'increment');
               }}
-              onPurchase={() => {
+              onPrimaryAction={() => {
                 removeEntry(item);
               }}
-              purchaseLabel={t('removeProduct', { productName: item.name })}
+              primaryActionLabel={t('removeProduct', { productName: item.name })}
               quantityLabel={String(item.quantity)}
             />
           )}

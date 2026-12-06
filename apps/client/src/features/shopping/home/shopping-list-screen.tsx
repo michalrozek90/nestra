@@ -19,6 +19,7 @@ import {
 } from '../presets/shopping-preset-name-dialog';
 import { useSaveShoppingListAsPresetMutation } from '../presets/use-shopping-preset-queries';
 import { ShoppingProductListSection } from '../components/shopping-product-list-screen';
+import type { ShoppingListInteractionMode } from '../shopping-list-interaction-mode';
 import { isShoppingListMissing } from './shopping-home-api';
 import { ShoppingListNameDialog } from './shopping-list-name-dialog';
 import { useShoppingList } from './use-shopping-home';
@@ -43,6 +44,7 @@ export function ShoppingListScreen({
   const [isRenaming, setIsRenaming] = useState(false);
   const [isSavingAsPreset, setIsSavingAsPreset] = useState(false);
   const [saveAsPresetErrorMessage, setSaveAsPresetErrorMessage] = useState<string | undefined>();
+  const [interactionMode, setInteractionMode] = useState<ShoppingListInteractionMode>('shopping');
   const list = listQuery.data;
   const isMissing =
     !isListIdValid || (list === undefined && isShoppingListMissing(listQuery.error));
@@ -154,7 +156,14 @@ export function ShoppingListScreen({
           ) : null}
         </View>
       ) : null}
-      {list ? <ShoppingProductListSection fixedListId={listId} layout="detail" /> : null}
+      {list ? (
+        <ShoppingProductListSection
+          fixedListId={listId}
+          interactionMode={interactionMode}
+          layout="detail"
+          onInteractionModeChange={setInteractionMode}
+        />
+      ) : null}
       {isSavingAsPreset && list ? (
         <ShoppingPresetNameDialog
           {...(saveAsPresetDialogErrorMessage !== undefined

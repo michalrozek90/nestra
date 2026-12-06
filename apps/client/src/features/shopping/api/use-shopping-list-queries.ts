@@ -113,14 +113,20 @@ export function useUpdateShoppingListItemMutation() {
   });
 }
 
-export function useShoppingListItemPurchase() {
+export function useShoppingListItemRowActions() {
   const queryClient = useQueryClient();
   const userId = useShoppingUserId();
   const { pendingRemovals, scheduleRemoval } = useShoppingUndo();
 
   function purchaseItem(listId: string, item: ShoppingListItem): void {
     scheduleRemoval(
-      { kind: 'list-item', containerId: listId, id: item.id, name: item.name },
+      {
+        kind: 'list-item',
+        containerId: listId,
+        id: item.id,
+        name: item.name,
+        intent: 'purchase',
+      },
       async () => {
         await removeShoppingListItem(listId, item.id);
 
@@ -138,7 +144,33 @@ export function useShoppingListItemPurchase() {
     );
   }
 
-  return { pendingRemovals, purchaseItem };
+  function removeItemForEdit(listId: string, item: ShoppingListItem): void {
+    scheduleRemoval(
+      {
+        kind: 'list-item',
+        containerId: listId,
+        id: item.id,
+        name: item.name,
+        intent: 'remove',
+      },
+      async () => {
+        await removeShoppingListItem(listId, item.id);
+
+        if (userId === null) {
+          return;
+        }
+
+        queryClient.setQueryData<ShoppingList>(shoppingQueryKeys.list(userId, listId), (list) =>
+          list
+            ? { ...list, items: list.items.filter((currentItem) => currentItem.id !== item.id) }
+            : list,
+        );
+        await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
+      },
+    );
+  }
+
+  return { pendingRemovals, purchaseItem, removeItemForEdit };
 }
 
 export function useApplyShoppingListPresetMutation() {
