@@ -38,6 +38,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ShoppingListDialogMode | null>(null);
   const lists = visibleShoppingLists(homeQuery.data?.lists ?? [], pendingRemovals);
+  const showHomeLoadFailure = homeQuery.isError && homeQuery.data === undefined;
 
   function selectView(view: string) {
     if (view === 'lists' || view === 'presets') {
@@ -57,7 +58,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
         value={selectedView}
       />
       {homeQuery.isPending ? <Loader accessibilityLabel={t('loading')} /> : null}
-      {homeQuery.isError ? (
+      {showHomeLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
             {t('loadError')}

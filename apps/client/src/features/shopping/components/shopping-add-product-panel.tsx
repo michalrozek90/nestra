@@ -157,7 +157,11 @@ function getVisibleErrorMessage(input: {
     return input.translate(getShoppingAddErrorTranslationKey(input.addError));
   }
 
-  if (input.listsError !== null || input.suggestionsError !== null) {
+  if (input.listsError !== null) {
+    return input.translate(getShoppingAddErrorTranslationKey(input.listsError));
+  }
+
+  if (input.suggestionsError !== null) {
     return input.translate('errors.suggestionsUnavailable');
   }
 
