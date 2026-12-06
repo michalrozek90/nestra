@@ -12,9 +12,9 @@ import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import { ShoppingProductListSection } from '../components/shopping-product-list-screen';
 import { isShoppingListMissing } from './shopping-home-api';
 import { ShoppingListNameDialog } from './shopping-list-name-dialog';
-import { orderedShoppingListItems } from './shopping-home-state';
 import { useShoppingList } from './use-shopping-home';
 
 export function ShoppingListScreen({
@@ -48,7 +48,7 @@ export function ShoppingListScreen({
   }
 
   return (
-    <Screen>
+    <Screen contentStyle={styles.screenContent} isScrollable={false}>
       <View style={styles.topBar}>
         <IconButton accessibilityLabel={t('back')} icon="arrow-left" onPress={leaveList} />
         <View style={styles.title}>
@@ -109,13 +109,7 @@ export function ShoppingListScreen({
         <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
       ) : null}
       {list && list.items.length > 0 ? (
-        <View style={styles.section}>
-          {orderedShoppingListItems(list.items).map((item) => (
-            <Text key={item.id}>
-              {t('productQuantity', { name: item.name, quantity: item.quantity })}
-            </Text>
-          ))}
-        </View>
+        <ShoppingProductListSection fixedListId={listId} layout="detail" />
       ) : null}
       {isRenaming && list ? (
         <ShoppingListNameDialog
@@ -142,6 +136,7 @@ export function ShoppingListScreen({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
+  screenContent: { flex: 1 },
   title: { flex: 1 },
   topBar: { alignItems: 'center', flexDirection: 'row', marginHorizontal: -spacing.sm },
 });

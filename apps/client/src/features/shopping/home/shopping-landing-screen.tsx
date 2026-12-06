@@ -4,14 +4,16 @@ import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 
 import { ShoppingAddProductSection } from '../components/shopping-add-product-panel';
+import { ShoppingProductListSection } from '../components/shopping-product-list-screen';
 import { ShoppingHomeSection } from './shopping-home-screen';
 
 export function ShoppingLandingScreen({ userId }: { readonly userId: string }) {
   return (
-    <Screen>
+    <Screen contentStyle={styles.screenContent} isScrollable={false}>
       <View style={styles.content}>
         <ShoppingAddProductSection />
         <ShoppingHomeSection userId={userId} />
+        <ShoppingProductListSection layout="embedded" />
       </View>
     </Screen>
   );
@@ -19,6 +21,10 @@ export function ShoppingLandingScreen({ userId }: { readonly userId: string }) {
 
 const styles = StyleSheet.create({
   content: {
+    flex: 1,
     gap: spacing.xl,
+  },
+  screenContent: {
+    flex: 1,
   },
 });

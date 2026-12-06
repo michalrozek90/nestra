@@ -42,16 +42,23 @@ export function ShoppingProductListScreen() {
 
 export function ShoppingProductListSection({
   layout,
+  fixedListId,
 }: {
-  readonly layout: 'embedded' | 'standalone';
+  readonly layout: 'detail' | 'embedded' | 'standalone';
+  readonly fixedListId?: string;
 }) {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
   const { fontScale } = useWindowDimensions();
+  const usesFixedList = fixedListId !== undefined;
   const summariesQuery = useShoppingListSummariesQuery();
-  const activeList =
-    summariesQuery.data === undefined ? null : selectActiveShoppingList(summariesQuery.data);
-  const listQuery = useShoppingListQuery(activeList?.id ?? null);
+  const activeList = usesFixedList
+    ? null
+    : summariesQuery.data === undefined
+      ? null
+      : selectActiveShoppingList(summariesQuery.data);
+  const resolvedListId = fixedListId ?? activeList?.id ?? null;
+  const listQuery = useShoppingListQuery(resolvedListId);
   const updateMutation = useUpdateShoppingListItemMutation();
   const updateInFlightRef = useRef(false);
   const [nameEdit, setNameEdit] = useState<ShoppingProductNameEdit | null>(null);
@@ -83,20 +90,20 @@ export function ShoppingProductListSection({
       return;
     }
 
-    if (activeList === null) {
+    if (resolvedListId === null) {
       return;
     }
 
-    runUpdate(activeList.id, item.id, { quantity });
+    runUpdate(resolvedListId, item.id, { quantity });
   }
 
   function openEditor(item: ShoppingListItem) {
-    if (updateInFlightRef.current || updateMutation.isPending || activeList === null) {
+    if (updateInFlightRef.current || updateMutation.isPending || resolvedListId === null) {
       return;
     }
 
     setNameEdit({
-      listId: activeList.id,
+      listId: resolvedListId,
       itemId: item.id,
       name: item.name,
     });
@@ -119,15 +126,25 @@ export function ShoppingProductListSection({
     updateError: updateMutation.isError ? updateMutation.error : null,
     translate: t,
   });
-  const isLoading =
-    summariesQuery.isPending || (activeList !== null && listQuery.isPending && items.length === 0);
+  const isLoading = usesFixedList
+    ? listQuery.isPending && items.length === 0
+    : summariesQuery.isPending ||
+      (activeList !== null && listQuery.isPending && items.length === 0);
   const showSummariesLoadFailure =
-    summariesQuery.isError && summariesQuery.data === undefined && !updateMutation.isError;
+    !usesFixedList &&
+    summariesQuery.isError &&
+    summariesQuery.data === undefined &&
+    !updateMutation.isError;
   const showListLoadFailure =
-    activeList !== null &&
+    resolvedListId !== null &&
     listQuery.isError &&
     listQuery.data === undefined &&
     !updateMutation.isError;
+
+  const showEmptyList =
+    layout !== 'detail' && listQuery.isSuccess && resolvedListId !== null && items.length === 0;
+  const showActiveListRows =
+    !usesFixedList && summariesQuery.isSuccess && activeList === null ? false : listQuery.isSuccess;
 
   return (
     <View style={styles.section}>
@@ -136,15 +153,14 @@ export function ShoppingProductListSection({
           description={activeList === null ? t('description') : activeList.name}
           title={t('title')}
         />
-      ) : activeList !== null ? (
+      ) : layout === 'embedded' && activeList !== null ? (
         <Header description={t('listRowsDescription')} title={activeList.name} />
       ) : null}
       {isLoading ? (
         <Loader accessibilityLabel={t('loading')} />
-      ) : summariesQuery.isSuccess && activeList === null ? null : listQuery.isSuccess &&
-        items.length === 0 ? (
+      ) : showEmptyList ? (
         <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
-      ) : listQuery.isSuccess ? (
+      ) : showActiveListRows && items.length > 0 ? (
         <FlatList
           data={items}
           getItemLayout={(data, index) => getShoppingProductRowItemLayout(fontScale, data, index)}
