@@ -1,6 +1,9 @@
 export const enShoppingHome = {
   title: 'Shopping',
+  listsTitle: 'Lists and presets',
   description:
+    'Switch between your lists and presets. Delete a list from its menu and undo it for a few seconds.',
+  listsDescription:
     'Switch between your lists and presets. Delete a list from its menu and undo it for a few seconds.',
   lists: 'Lists',
   presets: 'Presets',

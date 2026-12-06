@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { logger } from '@/infrastructure/logging/logger';
 
+import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from '../api/shopping-query-keys';
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
   deleteShoppingList,
@@ -17,7 +18,7 @@ import { isShoppingListId } from './shopping-home-state';
 export function useShoppingHome(userId: string) {
   const actions = useShoppingListActions(userId);
   const homeQuery = useQuery({
-    queryKey: shoppingHomeQueryKey(userId),
+    queryKey: shoppingQueryKeys.home(userId),
     queryFn: ({ signal }) => fetchShoppingHome(signal),
     refetchOnWindowFocus: true,
   });
@@ -29,7 +30,7 @@ export function useShoppingList(userId: string, listId: string) {
   const actions = useShoppingListActions(userId);
   const isListIdValid = isShoppingListId(listId);
   const listQuery = useQuery({
-    queryKey: shoppingListQueryKey(userId, listId),
+    queryKey: shoppingQueryKeys.list(userId, listId),
     queryFn: ({ signal }) => fetchShoppingList(listId, signal),
     enabled: isListIdValid,
     refetchOnWindowFocus: true,
@@ -45,16 +46,16 @@ function useShoppingListActions(userId: string) {
     mutationFn: saveShoppingList,
     networkMode: 'always',
     onSuccess: (list) => {
-      queryClient.setQueryData(shoppingListQueryKey(userId, list.id), list);
+      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
     },
     onError: (error, command) => {
       logger.error('Shopping list could not be saved', error, { operation: command.kind });
     },
     onSettled: async (_list, _error, command) => {
-      await queryClient.invalidateQueries({ queryKey: shoppingHomeQueryKey(userId) });
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
       if (command.kind === 'rename') {
         await queryClient.invalidateQueries({
-          queryKey: shoppingListQueryKey(userId, command.listId),
+          queryKey: shoppingQueryKeys.list(userId, command.listId),
         });
       }
     },
@@ -62,7 +63,7 @@ function useShoppingListActions(userId: string) {
 
   useEffect(() => {
     queryClient.removeQueries({
-      predicate: (query) => query.queryKey[0] === 'shopping' && query.queryKey[1] !== userId,
+      predicate: (query) => isShoppingQueryForOtherAccount(query.queryKey, userId),
     });
   }, [queryClient, userId]);
 
@@ -77,21 +78,13 @@ function useShoppingListActions(userId: string) {
   function deleteList(list: { readonly id: string; readonly name: string }): void {
     scheduleRemoval({ kind: 'list', id: list.id, name: list.name }, async () => {
       await deleteShoppingList(list.id);
-      queryClient.setQueryData<ShoppingHome>(shoppingHomeQueryKey(userId), (home) =>
+      queryClient.setQueryData<ShoppingHome>(shoppingQueryKeys.home(userId), (home) =>
         home ? { ...home, lists: home.lists.filter((entry) => entry.id !== list.id) } : home,
       );
-      queryClient.removeQueries({ queryKey: shoppingListQueryKey(userId, list.id) });
-      await queryClient.invalidateQueries({ queryKey: shoppingHomeQueryKey(userId) });
+      queryClient.removeQueries({ queryKey: shoppingQueryKeys.list(userId, list.id) });
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     });
   }
 
   return { pendingRemovals, mutation, runCommand, deleteList };
-}
-
-function shoppingHomeQueryKey(userId: string) {
-  return ['shopping', userId, 'home'] as const;
-}
-
-function shoppingListQueryKey(userId: string, listId: string) {
-  return ['shopping', userId, 'list', listId] as const;
 }

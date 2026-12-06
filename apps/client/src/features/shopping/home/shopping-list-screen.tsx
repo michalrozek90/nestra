@@ -34,7 +34,9 @@ export function ShoppingListScreen({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const list = listQuery.data;
-  const isMissing = !isListIdValid || isShoppingListMissing(listQuery.error);
+  const isMissing =
+    !isListIdValid || (list === undefined && isShoppingListMissing(listQuery.error));
+  const showLoadFailure = !list && (listQuery.isError || !isListIdValid);
 
   function leaveList() {
     if (router.canGoBack()) {
@@ -86,7 +88,7 @@ export function ShoppingListScreen({
         ) : null}
       </View>
       {listQuery.isLoading ? <Loader accessibilityLabel={t('listLoading')} /> : null}
-      {listQuery.isError || !isListIdValid ? (
+      {showLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
             {isMissing ? t('listNotFound') : t('listLoadError')}

@@ -1,6 +1,9 @@
 export const plShoppingHome = {
   title: 'Zakupy',
+  listsTitle: 'Listy i szablony',
   description:
+    'Przełączaj się między listami i szablonami. Listę usuwasz z menu i możesz to cofnąć przez kilka sekund.',
+  listsDescription:
     'Przełączaj się między listami i szablonami. Listę usuwasz z menu i możesz to cofnąć przez kilka sekund.',
   lists: 'Listy',
   presets: 'Szablony',

@@ -19,6 +19,14 @@ import { resolveShoppingHomeView, visibleShoppingLists } from './shopping-home-s
 import { useShoppingHome } from './use-shopping-home';
 
 export function ShoppingHomeScreen({ userId }: { readonly userId: string }) {
+  return (
+    <Screen>
+      <ShoppingHomeSection userId={userId} />
+    </Screen>
+  );
+}
+
+export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   const { t } = useTranslation('shoppingHome');
   const router = useRouter();
   const theme = useNestraTheme();
@@ -38,8 +46,8 @@ export function ShoppingHomeScreen({ userId }: { readonly userId: string }) {
   }
 
   return (
-    <Screen>
-      <Header description={t('description')} title={t('title')} />
+    <>
+      <Header description={t('listsDescription')} title={t('listsTitle')} />
       <SegmentedButtons
         buttons={[
           { value: 'lists', label: t('lists') },
@@ -156,7 +164,7 @@ export function ShoppingHomeScreen({ userId }: { readonly userId: string }) {
           }}
         />
       ) : null}
-    </Screen>
+    </>
   );
 }
 
