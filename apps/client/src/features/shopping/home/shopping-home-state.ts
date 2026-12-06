@@ -1,5 +1,6 @@
 import {
   shoppingListNameSchema,
+  shoppingPresetNameSchema,
   type ShoppingListItem,
   type ShoppingListSummary,
   type ShoppingPresetSummary,
@@ -20,8 +21,24 @@ export function parseShoppingListName(name: string): string | null {
   return parsedName.success ? parsedName.data : null;
 }
 
+export function parseShoppingPresetName(name: string): string | null {
+  const parsedName = shoppingPresetNameSchema.safeParse(name);
+  return parsedName.success ? parsedName.data : null;
+}
+
 export function isShoppingListId(listId: string): boolean {
   return z.uuid().safeParse(listId).success;
+}
+
+export function visibleShoppingPresets(
+  presets: readonly ShoppingPresetSummary[],
+  pendingRemovals: readonly ShoppingRemoval[],
+): readonly ShoppingPresetSummary[] {
+  const pendingPresetIds = new Set(
+    pendingRemovals.filter((removal) => removal.kind === 'preset').map((removal) => removal.id),
+  );
+
+  return presets.filter((preset) => !pendingPresetIds.has(preset.id));
 }
 
 export function visibleShoppingLists(

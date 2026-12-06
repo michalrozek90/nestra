@@ -12,6 +12,7 @@
   "deleteAccount": "W \"Ustawieniach\" możesz trwale usunąć konto.",
   "shoppingProductRows": "Na liście zakupów możesz teraz zmieniać ilość produktu plusem i minusem.",
   "shoppingSwipePurchase": "Możesz oznaczać produkty na liście zakupów jako kupione gestem i cofnąć kilka naraz.",
+  "shoppingPresets": "Możesz tworzyć, edytować i usuwać presety zakupów z cofaniem, kolejnością sklepu i zapamiętanymi produktami.",
   "desktopGoogleAuthentication": "Teraz możesz logować się za pomocą Google!",
   "slowStartupAuthentication": "Jak start chwilę trwa, logowanie poczeka.",
   "googleAuthentication": "Możesz teraz logować się lub utworzyć konto Nestra przez Google na każdej obsługiwanej platformie, w tym w aplikacji Windows, nadal zachowując dostęp za pomocą hasła.",

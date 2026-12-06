@@ -13,7 +13,8 @@
       "shoppingCatalog",
       "shoppingSwipePurchase",
       "shoppingDeleteUndo",
-      "shoppingSettings"
+      "shoppingSettings",
+      "shoppingPresets"
     ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },
