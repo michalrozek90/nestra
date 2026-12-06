@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
@@ -9,9 +10,10 @@ import { Card } from './card';
 type EmptyStateProps = {
   readonly title: string;
   readonly description: string;
+  readonly actions?: ReactNode;
 };
 
-export function EmptyState({ title, description }: EmptyStateProps) {
+export function EmptyState({ title, description, actions }: EmptyStateProps) {
   const theme = useNestraTheme();
 
   return (
@@ -24,6 +26,7 @@ export function EmptyState({ title, description }: EmptyStateProps) {
         <Text style={[styles.description, { color: theme.colors.onSurfaceVariant }]}>
           {description}
         </Text>
+        {actions}
       </View>
     </Card>
   );

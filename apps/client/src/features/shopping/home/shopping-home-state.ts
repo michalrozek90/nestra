@@ -41,3 +41,17 @@ export function orderedShoppingListItems(
     (first, second) => first.position - second.position || first.id.localeCompare(second.id),
   );
 }
+
+export function visibleShoppingListItems(
+  items: readonly ShoppingListItem[],
+  listId: string,
+  pendingRemovals: readonly ShoppingRemoval[],
+): readonly ShoppingListItem[] {
+  const pendingItemIds = new Set(
+    pendingRemovals
+      .filter((removal) => removal.kind === 'list-item' && removal.containerId === listId)
+      .map((removal) => removal.id),
+  );
+
+  return items.filter((item) => !pendingItemIds.has(item.id));
+}

@@ -1,13 +1,17 @@
-import type { ShoppingList, UpdateShoppingListItem } from '@nestra/contracts';
+import type { ShoppingList, ShoppingListItem, UpdateShoppingListItem } from '@nestra/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useAuth } from '@/infrastructure/auth/auth-provider';
 import { logger } from '@/infrastructure/logging/logger';
 
+import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
+  applyShoppingListPreset,
   getShoppingList,
   listShoppingListSummaries,
+  listShoppingPresetSummaries,
+  removeShoppingListItem,
   updateShoppingListItem,
 } from './shopping-list-api';
 import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from './shopping-query-keys';
@@ -60,6 +64,19 @@ export function useShoppingListQuery(listId: string | null) {
   });
 }
 
+export function useShoppingPresetSummariesQuery(enabled: boolean) {
+  const userId = useShoppingUserId();
+  useDropShoppingQueriesFromOtherAccounts(userId);
+
+  return useQuery({
+    queryKey:
+      userId === null ? shoppingQueryKeys.signedOutPresets : shoppingQueryKeys.presets(userId),
+    queryFn: listShoppingPresetSummaries,
+    enabled: userId !== null && enabled,
+    refetchOnWindowFocus: true,
+  });
+}
+
 export function useUpdateShoppingListItemMutation() {
   const queryClient = useQueryClient();
   const userId = useShoppingUserId();
@@ -91,6 +108,62 @@ export function useUpdateShoppingListItemMutation() {
 
       await queryClient.invalidateQueries({
         queryKey: shoppingQueryKeys.list(userId, input.listId),
+      });
+    },
+  });
+}
+
+export function useShoppingListItemPurchase() {
+  const queryClient = useQueryClient();
+  const userId = useShoppingUserId();
+  const { pendingRemovals, scheduleRemoval } = useShoppingUndo();
+
+  function purchaseItem(listId: string, item: ShoppingListItem): void {
+    scheduleRemoval(
+      { kind: 'list-item', containerId: listId, id: item.id, name: item.name },
+      async () => {
+        await removeShoppingListItem(listId, item.id);
+
+        if (userId === null) {
+          return;
+        }
+
+        queryClient.setQueryData<ShoppingList>(shoppingQueryKeys.list(userId, listId), (list) =>
+          list
+            ? { ...list, items: list.items.filter((currentItem) => currentItem.id !== item.id) }
+            : list,
+        );
+        await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
+      },
+    );
+  }
+
+  return { pendingRemovals, purchaseItem };
+}
+
+export function useApplyShoppingListPresetMutation() {
+  const queryClient = useQueryClient();
+  const userId = useShoppingUserId();
+  const { commitPendingRemovals } = useShoppingUndo();
+
+  return useMutation({
+    mutationFn: async (input: { readonly listId: string; readonly presetId: string }) => {
+      await commitPendingRemovals();
+      return applyShoppingListPreset(input.listId, input.presetId);
+    },
+    onSuccess: async (list: ShoppingList) => {
+      if (userId === null) {
+        return;
+      }
+
+      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
+    },
+    onError: (error: unknown, input) => {
+      logger.error('Shopping preset could not be applied to a list', error, {
+        operation: 'applyShoppingListPreset',
+        listId: input.listId,
+        presetId: input.presetId,
       });
     },
   });

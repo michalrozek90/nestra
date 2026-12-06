@@ -7,6 +7,7 @@ import {
   orderedShoppingListItems,
   parseShoppingListName,
   resolveShoppingHomeView,
+  visibleShoppingListItems,
   visibleShoppingLists,
 } from './shopping-home-state';
 
@@ -72,6 +73,27 @@ describe('shopping home state', () => {
       'Bread',
       'Milk',
     ]);
+  });
+
+  it('hides only pending products from the matching shopping list', () => {
+    const milk = item('33333333-3333-4333-8333-333333333333', 'Milk', 0);
+    const bread = item('44444444-4444-4444-8444-444444444444', 'Bread', 1);
+    const pendingMilk: ShoppingRemoval = {
+      kind: 'list-item',
+      containerId: listId,
+      id: milk.id,
+      name: milk.name,
+    };
+    const pendingBreadFromAnotherList: ShoppingRemoval = {
+      kind: 'list-item',
+      containerId: otherListId,
+      id: bread.id,
+      name: bread.name,
+    };
+
+    expect(
+      visibleShoppingListItems([milk, bread], listId, [pendingMilk, pendingBreadFromAnotherList]),
+    ).toEqual([bread]);
   });
 });
 

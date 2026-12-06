@@ -158,6 +158,26 @@ describe('ShoppingUndoQueue', () => {
     expect(queue.getSnapshot().activeBatch).toBeNull();
   });
 
+  it('commits and waits for pending removals before an incompatible mutation continues', async () => {
+    let finishCommit: (() => void) | undefined;
+    const commit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishCommit = resolve;
+        }),
+    );
+    queue.scheduleRemoval(milk, commit);
+
+    const commitPending = queue.commitPendingRemovals();
+    expect(queue.getSnapshot().activeBatch).toBeNull();
+    expect(queue.getSnapshot().pendingRemovals).toEqual([milk]);
+    expect(commit).toHaveBeenCalledOnce();
+
+    finishCommit?.();
+    await commitPending;
+    expect(queue.getSnapshot().pendingRemovals).toEqual([]);
+  });
+
   it('keeps committing removals in order and reveals a target if its commit fails', async () => {
     const commitFirst = vi.fn(
       () =>

@@ -10,7 +10,8 @@
       "shoppingListOverview",
       "shoppingListStoreOrder",
       "manualShoppingListOrder",
-      "shoppingCatalog"
+      "shoppingCatalog",
+      "shoppingSwipePurchase"
     ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },

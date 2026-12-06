@@ -1,5 +1,5 @@
 import type { ShoppingListItem, UpdateShoppingListItem } from '@nestra/contracts';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -13,9 +13,11 @@ import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 import {
   useShoppingListQuery,
+  useShoppingListItemPurchase,
   useShoppingListSummariesQuery,
   useUpdateShoppingListItemMutation,
 } from '../api/use-shopping-list-queries';
+import { visibleShoppingListItems } from '../home/shopping-home-state';
 import { selectActiveShoppingList } from '../select-active-shopping-list';
 import { getShoppingListErrorTranslationKey } from '../shopping-list-error';
 import {
@@ -24,6 +26,8 @@ import {
   type ShoppingQuantityDirection,
 } from '../shopping-product-row-model';
 import { ShoppingProductEntryEditor } from './shopping-product-entry-editor';
+import { ShoppingAddProductSection } from './shopping-add-product-panel';
+import { ShoppingListEmptyState } from './shopping-list-empty-state';
 import { ShoppingProductRow } from './shopping-product-row';
 
 type ShoppingProductNameEdit = {
@@ -60,12 +64,37 @@ export function ShoppingProductListSection({
   const resolvedListId = fixedListId ?? activeList?.id ?? null;
   const listQuery = useShoppingListQuery(resolvedListId);
   const updateMutation = useUpdateShoppingListItemMutation();
+  const { pendingRemovals, purchaseItem } = useShoppingListItemPurchase();
   const updateInFlightRef = useRef(false);
   const [nameEdit, setNameEdit] = useState<ShoppingProductNameEdit | null>(null);
+  const [completionItemId, setCompletionItemId] = useState<string | null>(null);
+  const [isAddingProduct, setIsAddingProduct] = useState(false);
   const items = listQuery.data?.items ?? [];
+  const visibleItems =
+    resolvedListId === null
+      ? items
+      : visibleShoppingListItems(items, resolvedListId, pendingRemovals);
   const pendingItemId = updateMutation.isPending
     ? (updateMutation.variables?.itemId ?? null)
     : null;
+
+  useEffect(() => {
+    if (completionItemId === null || resolvedListId === null) {
+      return;
+    }
+
+    const isCompletionRemovalPending = pendingRemovals.some(
+      (removal) =>
+        removal.kind === 'list-item' &&
+        removal.containerId === resolvedListId &&
+        removal.id === completionItemId,
+    );
+    const isCompletionItemStillSaved = items.some((item) => item.id === completionItemId);
+
+    if (isCompletionItemStillSaved && !isCompletionRemovalPending) {
+      setCompletionItemId(null);
+    }
+  }, [completionItemId, items, pendingRemovals, resolvedListId]);
 
   function runUpdate(listId: string, itemId: string, item: UpdateShoppingListItem) {
     if (updateInFlightRef.current || updateMutation.isPending) {
@@ -109,6 +138,19 @@ export function ShoppingProductListSection({
     });
   }
 
+  function purchase(item: ShoppingListItem) {
+    if (resolvedListId === null) {
+      return;
+    }
+
+    if (visibleItems.length === 1 && visibleItems[0]?.id === item.id) {
+      setCompletionItemId(item.id);
+      setIsAddingProduct(false);
+    }
+
+    purchaseItem(resolvedListId, item);
+  }
+
   function retryVisibleError() {
     if (!updateMutation.isError) {
       void summariesQuery.refetch();
@@ -141,8 +183,7 @@ export function ShoppingProductListSection({
     listQuery.data === undefined &&
     !updateMutation.isError;
 
-  const showEmptyList =
-    layout !== 'detail' && listQuery.isSuccess && resolvedListId !== null && items.length === 0;
+  const showEmptyList = listQuery.isSuccess && resolvedListId !== null && visibleItems.length === 0;
   const showActiveListRows =
     !usesFixedList && summariesQuery.isSuccess && activeList === null ? false : listQuery.isSuccess;
 
@@ -159,10 +200,29 @@ export function ShoppingProductListSection({
       {isLoading ? (
         <Loader accessibilityLabel={t('loading')} />
       ) : showEmptyList ? (
-        <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
-      ) : showActiveListRows && items.length > 0 ? (
+        layout === 'detail' && listQuery.data ? (
+          <View style={styles.emptyListContent}>
+            <ShoppingListEmptyState
+              isCompleted={completionItemId !== null}
+              listId={listQuery.data.id}
+              listName={listQuery.data.name}
+              onAddProduct={() => {
+                setIsAddingProduct(true);
+              }}
+            />
+            {isAddingProduct ? (
+              <ShoppingAddProductSection
+                fixedTargetList={{ id: listQuery.data.id, name: listQuery.data.name }}
+                showHeader={false}
+              />
+            ) : null}
+          </View>
+        ) : (
+          <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
+        )
+      ) : showActiveListRows && visibleItems.length > 0 ? (
         <FlatList
-          data={items}
+          data={visibleItems}
           getItemLayout={(data, index) => getShoppingProductRowItemLayout(fontScale, data, index)}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
@@ -190,6 +250,10 @@ export function ShoppingProductListSection({
               onIncrease={() => {
                 changeQuantity(item, 'increment');
               }}
+              onPurchase={() => {
+                purchase(item);
+              }}
+              purchaseLabel={t('purchaseProduct', { productName: item.name })}
               quantityLabel={t('quantityLabel', { quantity: item.quantity })}
             />
           )}
@@ -253,6 +317,9 @@ function getVisibleErrorMessage(input: {
 }
 
 const styles = StyleSheet.create({
+  emptyListContent: {
+    gap: spacing.xl,
+  },
   errorBlock: {
     gap: spacing.sm,
   },

@@ -42,7 +42,11 @@ export function useShoppingUndo() {
     queue.getSnapshot,
   );
 
-  return { pendingRemovals, scheduleRemoval: queue.scheduleRemoval };
+  return {
+    commitPendingRemovals: queue.commitPendingRemovals,
+    pendingRemovals,
+    scheduleRemoval: queue.scheduleRemoval,
+  };
 }
 
 function ShoppingUndoSnackbar({ queue }: { readonly queue: ShoppingUndoQueue }) {
