@@ -146,7 +146,10 @@ describe('validateReleaseNotes', () => {
           englishTranslations: translations,
           polishTranslations: translations,
         },
-        englishTranslations: { firstChange: translations.firstChange, mergedChange: 'Merged copy.' },
+        englishTranslations: {
+          firstChange: translations.firstChange,
+          mergedChange: 'Merged copy.',
+        },
         polishTranslations: { firstChange: translations.firstChange, mergedChange: 'Merged copy.' },
         productVersion: '0.3.0',
         releaseNotesData: {
