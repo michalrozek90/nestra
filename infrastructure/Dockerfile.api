@@ -1,4 +1,4 @@
-# Production image for @nestra/api. Build from the repository root:
+﻿# Production image for @nestra/api. Build from the repository root:
 #   docker build -f infrastructure/Dockerfile.api -t nestra-api:local .
 #
 # Render: set the service runtime to Docker and the Dockerfile path to
@@ -22,9 +22,10 @@ COPY patches ./patches
 COPY apps/api/package.json ./apps/api/
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/tsconfig ./packages/tsconfig
-COPY scripts/install-git-hooks.mjs ./scripts/install-git-hooks.mjs
 
-RUN CI=true pnpm install --frozen-lockfile --filter @nestra/api...
+# Root postinstall configures local git hooks; skip lifecycle scripts in CI/Docker.
+RUN pnpm install --frozen-lockfile --filter @nestra/api... --ignore-scripts \
+  && pnpm rebuild argon2
 
 COPY apps/api ./apps/api
 COPY packages/contracts ./packages/contracts
@@ -54,7 +55,7 @@ for line in lines:
 path.write_text(''.join(output), encoding='utf-8')
 PY
 
-RUN CI=true pnpm --filter @nestra/api deploy --prod --legacy /out
+RUN CI=true pnpm --filter @nestra/api deploy --prod --legacy /out --ignore-scripts
 
 FROM node:24.18.0-bookworm-slim AS runtime
 
@@ -76,4 +77,3 @@ USER nestra
 EXPOSE 3000
 
 CMD ["node", "dist/main.js"]
-
