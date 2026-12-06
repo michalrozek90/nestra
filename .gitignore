@@ -50,3 +50,4 @@ apps/client/src/infrastructure/fonts/generated-icon-font-data.ts
 
 # Local temporary deploy trees
 .tmp-api-deploy/
+.energia-tmp/
