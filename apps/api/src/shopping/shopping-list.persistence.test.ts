@@ -752,8 +752,8 @@ describe('shopping list persistence', { concurrency: false }, () => {
     assert.deepEqual(
       defaultOrder.items.map((item) => [item.productId, item.quantity]),
       [
-        [bread.id, 1],
         [milk.id, 2],
+        [bread.id, 1],
       ],
     );
 

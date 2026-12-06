@@ -874,7 +874,10 @@ export class ShoppingListsService {
       new Date(),
     );
     await this.touchOwnedList(listRepository, userId, list.id);
-    await persistShoppingListStoreOrder(entityManager, userId, list.id);
+
+    if (await this.shouldApplyStoreOrderOnItemChange(entityManager, userId, list)) {
+      await persistShoppingListStoreOrder(entityManager, userId, list.id);
+    }
 
     return this.readOwnedList(
       listRepository,
@@ -882,6 +885,28 @@ export class ShoppingListsService {
       entityManager.getRepository(ShoppingProductEntity),
       userId,
       list.id,
+    );
+  }
+
+  private async shouldApplyStoreOrderOnItemChange(
+    entityManager: EntityManager,
+    userId: string,
+    list: ShoppingListEntity,
+  ): Promise<boolean> {
+    if (list.sortMode === 'manual') {
+      return false;
+    }
+
+    if (list.storeProfileId !== null) {
+      return true;
+    }
+
+    const preference = await entityManager.getRepository(ShoppingStorePreferenceEntity).findOne({
+      where: { userId },
+    });
+
+    return (
+      preference?.lastSelectedProfileId !== null && preference?.lastSelectedProfileId !== undefined
     );
   }
 
