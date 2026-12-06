@@ -5,7 +5,6 @@ import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
-import { EmptyState } from '@/components/empty-state';
 import { Header } from '@/components/header';
 import { Loader } from '@/components/loader';
 import { Screen } from '@/components/screen';
@@ -200,7 +199,7 @@ export function ShoppingProductListSection({
       {isLoading ? (
         <Loader accessibilityLabel={t('loading')} />
       ) : showEmptyList ? (
-        layout === 'detail' && listQuery.data ? (
+        listQuery.data ? (
           <View style={styles.emptyListContent}>
             <ShoppingListEmptyState
               isCompleted={completionItemId !== null}
@@ -217,9 +216,7 @@ export function ShoppingProductListSection({
               />
             ) : null}
           </View>
-        ) : (
-          <EmptyState description={t('emptyListDescription')} title={t('emptyListTitle')} />
-        )
+        ) : null
       ) : showActiveListRows && visibleItems.length > 0 ? (
         <FlatList
           data={visibleItems}
