@@ -12,7 +12,7 @@ import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 import {
   useShoppingListQuery,
-  useShoppingListItemPurchase,
+  useShoppingListItemRowActions,
   useShoppingListSummariesQuery,
   useUpdateShoppingListItemMutation,
 } from '../api/use-shopping-list-queries';
@@ -69,7 +69,7 @@ export function ShoppingProductListSection({
   const resolvedListId = fixedListId ?? activeList?.id ?? null;
   const listQuery = useShoppingListQuery(resolvedListId);
   const updateMutation = useUpdateShoppingListItemMutation();
-  const { pendingRemovals, purchaseItem, removeItem } = useShoppingListItemPurchase();
+  const { pendingRemovals, purchaseItem, removeItemForEdit } = useShoppingListItemRowActions();
   const [internalInteractionMode, setInternalInteractionMode] =
     useState<ShoppingListInteractionMode>('shopping');
   const interactionMode = interactionModeProp ?? internalInteractionMode;
@@ -88,14 +88,21 @@ export function ShoppingProductListSection({
     : null;
 
   useEffect(() => {
-    if (!listQuery.isSuccess || resolvedListId === null) {
+    if (!listQuery.isSuccess || resolvedListId === null || completionItemId !== null) {
       return;
     }
 
     if (items.length === 0 && interactionMode === 'shopping') {
       setInteractionMode('edit');
     }
-  }, [interactionMode, items.length, listQuery.isSuccess, resolvedListId, setInteractionMode]);
+  }, [
+    completionItemId,
+    interactionMode,
+    items.length,
+    listQuery.isSuccess,
+    resolvedListId,
+    setInteractionMode,
+  ]);
 
   useEffect(() => {
     if (completionItemId === null || resolvedListId === null) {
@@ -184,7 +191,7 @@ export function ShoppingProductListSection({
       return;
     }
 
-    removeItem(resolvedListId, item);
+    removeItemForEdit(resolvedListId, item);
   }
 
   function retryVisibleError() {
@@ -222,9 +229,7 @@ export function ShoppingProductListSection({
   const showEmptyList = listQuery.isSuccess && resolvedListId !== null && visibleItems.length === 0;
   const showActiveListRows =
     !usesFixedList && summariesQuery.isSuccess && activeList === null ? false : listQuery.isSuccess;
-  const showModeToggle =
-    resolvedListId !== null &&
-    (layout === 'standalone' || layout === 'embedded' || layout === 'detail');
+  const showModeToggle = resolvedListId !== null;
   const modeHint = interactionMode === 'shopping' ? t('modeShoppingHint') : t('modeEditHint');
   const listDescription =
     interactionMode === 'shopping'

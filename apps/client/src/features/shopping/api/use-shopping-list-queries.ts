@@ -113,7 +113,7 @@ export function useUpdateShoppingListItemMutation() {
   });
 }
 
-export function useShoppingListItemPurchase() {
+export function useShoppingListItemRowActions() {
   const queryClient = useQueryClient();
   const userId = useShoppingUserId();
   const { pendingRemovals, scheduleRemoval } = useShoppingUndo();
@@ -144,7 +144,7 @@ export function useShoppingListItemPurchase() {
     );
   }
 
-  function removeItem(listId: string, item: ShoppingListItem): void {
+  function removeItemForEdit(listId: string, item: ShoppingListItem): void {
     scheduleRemoval(
       {
         kind: 'list-item',
@@ -170,7 +170,7 @@ export function useShoppingListItemPurchase() {
     );
   }
 
-  return { pendingRemovals, purchaseItem, removeItem };
+  return { pendingRemovals, purchaseItem, removeItemForEdit };
 }
 
 export function useApplyShoppingListPresetMutation() {
