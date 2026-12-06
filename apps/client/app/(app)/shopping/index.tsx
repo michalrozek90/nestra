@@ -1,5 +1,5 @@
-import { ShoppingAddProductPanel } from '@/features/shopping/components/shopping-add-product-panel';
+import { ShoppingLandingScreen } from '@/features/shopping/components/shopping-landing-screen';
 
 export default function ShoppingScreen() {
-  return <ShoppingAddProductPanel />;
+  return <ShoppingLandingScreen />;
 }

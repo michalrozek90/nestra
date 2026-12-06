@@ -1,10 +1,12 @@
 export const shoppingQueryKeys = {
   account: (userId: string) => ['shopping', userId] as const,
   lists: (userId: string) => ['shopping', userId, 'lists'] as const,
+  list: (userId: string, listId: string) => ['shopping', userId, 'list', listId] as const,
   suggestionsRoot: (userId: string) => ['shopping', userId, 'product-suggestions'] as const,
   suggestions: (userId: string, query: string) =>
     ['shopping', userId, 'product-suggestions', query] as const,
   signedOutLists: ['shopping-signed-out', 'lists'] as const,
+  signedOutListDetail: ['shopping-signed-out', 'list-detail'] as const,
   signedOutSuggestions: (query: string) =>
     ['shopping-signed-out', 'product-suggestions', query] as const,
 };
