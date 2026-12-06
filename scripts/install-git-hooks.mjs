@@ -1,9 +1,26 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
+/**
+ * Dev-only: point this clone's git at .githooks. Must never fail pnpm install
+ * (Docker, Render, CI, and partial checkouts skip or no-op).
+ */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-if (process.env.GITHUB_ACTIONS === 'true' || process.env.CI === 'true') {
+function shouldSkip() {
+  if (process.env.GITHUB_ACTIONS === 'true' || process.env.CI === 'true') {
+    return true;
+  }
+  if (process.env.RENDER === 'true' || typeof process.env.RENDER_SERVICE_ID === 'string') {
+    return true;
+  }
+  if (process.env.DOCKER === 'true' || existsSync('/.dockerenv')) {
+    return true;
+  }
+  return false;
+}
+
+if (shouldSkip()) {
   process.exit(0);
 }
 
@@ -17,7 +34,6 @@ try {
 }
 
 if (!existsSync(join(repoRoot, '.githooks', 'pre-push'))) {
-  console.warn('install-git-hooks: .githooks/pre-push missing; skipping');
   process.exit(0);
 }
 
@@ -36,9 +52,12 @@ if (readLocalHooksPath() === '.githooks') {
   process.exit(0);
 }
 
-execFileSync('git', ['config', 'core.hooksPath', '.githooks'], {
-  cwd: repoRoot,
-  stdio: 'inherit',
-});
-
-console.log('install-git-hooks: core.hooksPath=.githooks');
+try {
+  execFileSync('git', ['config', 'core.hooksPath', '.githooks'], {
+    cwd: repoRoot,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  console.log('install-git-hooks: core.hooksPath=.githooks');
+} catch {
+  console.warn('install-git-hooks: could not set core.hooksPath; skipping');
+}

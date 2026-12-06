@@ -23,7 +23,7 @@ COPY apps/api/package.json ./apps/api/
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/tsconfig ./packages/tsconfig
 
-RUN pnpm install --frozen-lockfile --filter @nestra/api...
+RUN CI=true pnpm install --frozen-lockfile --filter @nestra/api...
 
 COPY apps/api ./apps/api
 COPY packages/contracts ./packages/contracts
@@ -75,3 +75,4 @@ USER nestra
 EXPOSE 3000
 
 CMD ["node", "dist/main.js"]
+
