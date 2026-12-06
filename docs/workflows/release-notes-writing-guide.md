@@ -79,3 +79,9 @@ preview from `/whats-new`.
 
 Establish meaning first, then write natural PL and EN. Do not translate word-for-word when grammar
 or idiom differs. Both versions must convey the same facts.
+
+## Display order
+
+- In `release-notes-data.json`, append new identifiers at the **end** of `unreleased.new` or `unreleased.fixes` as work lands chronologically.
+- The app renders each category with the **newest entry at the top** (reverse of storage order).
+- Owner previews from `/whats-new` must list bullets in the same newest-first order as the app.

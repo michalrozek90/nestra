@@ -1,5 +1,7 @@
 import releaseNotesData from './release-notes-data.json';
 
+import { orderChangeIdsNewestFirst } from './release-note-display-order';
+
 export type ReleaseChange = {
   readonly descriptionTranslationKey: string;
 };
@@ -35,10 +37,7 @@ const typedReleaseNotesData: ReleaseNotesData = releaseNotesData;
 
 const RELEASE_NOTES: readonly ReleaseNote[] = typedReleaseNotesData.released.map((releaseNote) => ({
   ...releaseNote,
-  changes: {
-    new: releaseNote.changes.new.map(createReleaseChange),
-    fixes: releaseNote.changes.fixes.map(createReleaseChange),
-  },
+  changes: mapStoredChangeGroupsForDisplay(releaseNote.changes),
 }));
 
 export function getReleaseNotesNewestFirst(applicationVersion: string): readonly ReleaseNote[] {
@@ -55,6 +54,15 @@ export function getUnseenReleaseNotesNewestFirst(
     (releaseNote) =>
       lastSeenVersion === null || compareVersions(releaseNote.version, lastSeenVersion) > 0,
   );
+}
+
+function mapStoredChangeGroupsForDisplay(
+  storedChangeGroups: StoredReleaseChangeGroups,
+): ReleaseChangeGroups {
+  return {
+    new: orderChangeIdsNewestFirst(storedChangeGroups.new).map(createReleaseChange),
+    fixes: orderChangeIdsNewestFirst(storedChangeGroups.fixes).map(createReleaseChange),
+  };
 }
 
 function createReleaseChange(changeId: string): ReleaseChange {
