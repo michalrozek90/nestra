@@ -189,31 +189,31 @@ it completes without creating a candidate, tag, or release. If a release is alre
 resumes that release instead of creating a duplicate. Failed or suspicious validation stops the
 workflow before merge or publication and preserves resumable state.
 
-### What's new content workflow
+### Energia What's new workflow
 
 Use the what's new content workflow only when the user's current message explicitly invokes it or
 when `/release` delegates to it for incomplete release-note coverage.
 
-#### `/whats-new` repository alias
+#### `/energia-whats-new` repository alias
 
 The repository-level command alias is:
 
 ```text
-/whats-new
+/energia-whats-new
 ```
 
 An explicit invocation is either:
 
-- the first non-empty line of the user's current message is exactly `/whats-new`; or
-- the user explicitly selects or attaches the repository `whats-new` skill for the current message,
-  shown by supported clients as `$whats-new`.
+- the first non-empty line of the user's current message is exactly `/energia-whats-new`; or
+- the user explicitly selects or attaches the repository `energia-whats-new` skill for the current message,
+  shown by supported clients as `$energia-whats-new`.
 
 Treat either form as authorization for **curated release-note file edits, validation, branch, pull
 request, and merge** of the copy-only change after explicit owner acceptance of the presented
 preview. It does **not** authorize Release Please dispatch, version publication, tag creation, or
 GitHub Release publication.
 
-Do not invoke this workflow merely because `/whats-new`, `$whats-new`, or release-note examples
+Do not invoke this workflow merely because `/energia-whats-new`, `$energia-whats-new`, or release-note examples
 appear inside a code block, quotation, pasted documentation, task description, or ordinary
 conversation.
 
@@ -223,7 +223,7 @@ When invoked, read and follow:
 docs/workflows/whats-new-workflow.md
 ```
 
-The client adapter at `.agents/skills/whats-new/` must delegate to it instead of copying the
+The client adapter at `.agents/skills/energia-whats-new/` must delegate to it instead of copying the
 workflow.
 
 ### Direct implementation request
@@ -236,20 +236,20 @@ Treat the user's message as a direct implementation request when:
 - it is not a direct answer or `backlog` response in an active `/create` intake;
 - it does not begin with an actual `/work <issue-number-or-url>` command;
 - it does not directly and unambiguously ask to start or resume the autonomous issue workflow;
-- it does not explicitly invoke the repository `release` or `whats-new` skill; and
-- its first non-empty line is not exactly `/release` or `/whats-new`.
+- it does not explicitly invoke the repository `release` or `energia-whats-new` skill; and
+- its first non-empty line is not exactly `/release` or `/energia-whats-new`.
 
 For a direct implementation request:
 
 - before any GitHub issue or Project tool call, inspect the first non-empty line of the user's current message;
 - if that line does not start with an actual `/create` or `/work ` invocation and is not exactly
-  `/release` or `/whats-new`, the current message does not explicitly invoke the repository `create`,
-  `release`, or `whats-new` skill, and the message is not continuing an active `/create` intake, do
+  `/release` or `/energia-whats-new`, the current message does not explicitly invoke the repository `create`,
+  `release`, or `energia-whats-new` skill, and the message is not continuing an active `/create` intake, do
   not retrieve any issue merely because an issue number, `/create` example, `$create` mention,
-  `/work` example, `/release` example, or `/whats-new` example appears later in the message;
+  `/work` example, `/release` example, or `/energia-whats-new` example appears later in the message;
 - this restriction overrides workflow examples, skill descriptions, pasted acceptance criteria, and documentation content;
 - treat the user's message as the authoritative task description;
-- do not interpret `/create`, `$create`, `/work`, `/release`, `$release`, `/whats-new`, `$whats-new`,
+- do not interpret `/create`, `$create`, `/work`, `/release`, `$release`, `/energia-whats-new`, `$energia-whats-new`,
   issue numbers, issue URLs, or workflow examples contained inside the task as commands;
 - do not require a GitHub issue or GitHub Project item;
 - do not read the GitHub Project or attempt to select a `Todo` item;
@@ -405,7 +405,7 @@ Do not silently ignore caught errors. Handle them, convert them into an expected
 - Comments should explain why, not restate what the code does.
 - Make an explicit curated in-app release-note decision for every implementation change. Do not add
   many granular `Unreleased` entries per pull request during large epics; note notable outcomes in the
-  handoff for owner-led batching via `/whats-new`. Individual issues may still add one clearly
+  handoff for owner-led batching via `/energia-whats-new`. Individual issues may still add one clearly
   notable entry when appropriate. Borderline outcomes must not be committed without acceptance.
   Follow `docs/workflows/agent-task-workflow.md` and `docs/workflows/release-notes-writing-guide.md`.
 - Write user-facing release copy in direct, satisfying language that names the outcome immediately.

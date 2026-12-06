@@ -1,4 +1,4 @@
-# What's new content workflow (`/whats-new`)
+# What's new content workflow (`/energia-whats-new`)
 
 Single source of truth for preparing curated in-app release notes. Tool-neutral; applies to Cursor,
 Codex, and other agents in this repository.
@@ -10,15 +10,15 @@ Read `docs/workflows/release-notes-writing-guide.md` for editorial rules. Read
 
 Run only when:
 
-- the first non-empty line of the current message is exactly `/whats-new`; or
-- the user explicitly selects or attaches the repository `$whats-new` skill; or
+- the first non-empty line of the current message is exactly `/energia-whats-new`; or
+- the user explicitly selects or attaches the repository `$energia-whats-new` skill; or
 - `/release` delegates here because coverage audit is incomplete (see integration below).
 
-`/whats-new` authorizes **release-note file edits, validation, branch, pull request, and merge** of
+`/energia-whats-new` authorizes **release-note file edits, validation, branch, pull request, and merge** of
 that copy-only pull request after explicit owner acceptance of the preview. It does **not**
 authorize Release Please dispatch, version publication, tag creation, or GitHub Release publication.
 
-Do not run for quoted `/whats-new`, examples in documentation, or casual mention.
+Do not run for quoted `/energia-whats-new`, examples in documentation, or casual mention.
 
 ## Inputs and reference points
 
@@ -111,18 +111,18 @@ File: `apps/client/src/features/releases/release-notes-coverage.json`
 
 Links `changeId` values to `pullRequests`, `issues`, and optional `epics` so audit knows a commit is
 covered even when its merge commit did not touch note files. Update mappings when adding or
-consolidating entries. `/whats-new` must not re-propose changes already covered.
+consolidating entries. `/energia-whats-new` must not re-propose changes already covered.
 
 ## Integration with `/release`
 
 Before Release Please preparation, `/release` runs `pnpm audit:release-notes-coverage -- --gate`.
 When `gateStatus` is `blocked`, `/release` reads **this document** and runs the preview → acceptance
-→ persist workflow in the same session without requiring the owner to type `/whats-new` manually.
+→ persist workflow in the same session without requiring the owner to type `/energia-whats-new` manually.
 When `gateStatus` is `clear` and `unreleased` is complete, continue `/release` without re-asking
 about previously merged copy.
 
 ## Integration with implementation and Energia
 
 Issue and epic implementers **must not** add many granular `unreleased` entries per pull request.
-Note notable outcomes in handoff for later `/whats-new`. Epic closure does not auto-run this
+Note notable outcomes in handoff for later `/energia-whats-new`. Epic closure does not auto-run this
 workflow; the owner may batch multiple epics before release.

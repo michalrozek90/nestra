@@ -65,7 +65,7 @@ EN: You can now delete your account directly in the app.
 ```
 
 Examples illustrate direction only; they are not approved product copy until the owner accepts a
-preview from `/whats-new`.
+preview from `/energia-whats-new`.
 
 ## Agent process before proposing copy
 
@@ -84,4 +84,4 @@ or idiom differs. Both versions must convey the same facts.
 
 - In `release-notes-data.json`, append new identifiers at the **end** of `unreleased.new` or `unreleased.fixes` as work lands chronologically.
 - The app renders each category with the **newest entry at the top** (reverse of storage order).
-- Owner previews from `/whats-new` must list bullets in the same newest-first order as the app.
+- Owner previews from `/energia-whats-new` must list bullets in the same newest-first order as the app.

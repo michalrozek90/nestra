@@ -153,16 +153,16 @@ for (const instructionRequirement of [
   'Treat either form as authorization for the complete scoped release lifecycle',
   'docs/workflows/release-workflow.md',
   '.agents/skills/release/',
-  "### What's new content workflow",
-  "the first non-empty line of the user's current message is exactly `/whats-new`",
+  "### Energia What's new workflow",
+  "the first non-empty line of the user's current message is exactly `/energia-whats-new`",
   'docs/workflows/whats-new-workflow.md',
-  '.agents/skills/whats-new/',
+  '.agents/skills/energia-whats-new/',
 ]) {
   requireText(agentsInstructions, instructionRequirement, 'AGENTS.md release policy');
 }
 
 const whatsNewSkill = readFileSync(
-  path.join(repositoryRoot, '.agents', 'skills', 'whats-new', 'SKILL.md'),
+  path.join(repositoryRoot, '.agents', 'skills', 'energia-whats-new', 'SKILL.md'),
   'utf8',
 );
 const whatsNewWorkflow = readFileSync(
@@ -170,11 +170,11 @@ const whatsNewWorkflow = readFileSync(
   'utf8',
 );
 
-requireText(whatsNewSkill, 'name: whats-new', 'whats-new skill frontmatter');
+requireText(whatsNewSkill, 'name: energia-whats-new', 'energia-whats-new skill frontmatter');
 requireText(
   whatsNewSkill,
   'Read `docs/workflows/whats-new-workflow.md`',
-  'whats-new skill delegation',
+  'energia-whats-new skill delegation',
 );
 requireText(
   releaseSkill,

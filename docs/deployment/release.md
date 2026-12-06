@@ -148,7 +148,7 @@ A separate aggregate pull request is not needed to reconstruct product notes at 
 Before owner-triggered Release Please dispatch, `/release` runs `pnpm audit:release-notes-coverage
 -- --gate --json` (see [`release-workflow.md`](../workflows/release-workflow.md) section 2). When
 coverage or curated copy is incomplete, `/release` delegates to [`whats-new-workflow.md`](../workflows/whats-new-workflow.md)
-in the same session. The owner previews and accepts in-app copy via `/whats-new` (or that delegation)
+in the same session. The owner previews and accepts in-app copy via `/energia-whats-new` (or that delegation)
 before preparation continues.
 
 ## Associating the Windows installer with a release candidate

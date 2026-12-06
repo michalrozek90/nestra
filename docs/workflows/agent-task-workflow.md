@@ -173,7 +173,7 @@ Before quality verification, make exactly one explicit in-app release-note decis
   change is independently shippable and not part of a larger epic batch. Follow
   `docs/workflows/release-notes-writing-guide.md`.
 - **Epic or multi-pull-request work:** do **not** add granular `unreleased` keys per issue. Record
-  user-visible outcomes in the handoff for owner-led grouping via `/whats-new` before release.
+  user-visible outcomes in the handoff for owner-led grouping via `/energia-whats-new` before release.
 - **Borderline:** do not commit an entry. Note proposed copy in the handoff or pull request comment.
 - **Not needed:** do not add an entry and state the short reason. Refactoring, tests, CI, build,
   documentation, minor polish, and unlikely internal edge cases normally belong here.
@@ -187,7 +187,7 @@ When adding an entry in the same pull request:
 
 Write `feat:` / `fix:` commit subjects as user-facing outcomes where possible. Release Please can
 place those subjects in the GitHub Release changelog. Curated in-app copy for the next version is
-batched and redacted by the owner through `/whats-new`; it must not copy `CHANGELOG.md` verbatim.
+batched and redacted by the owner through `/energia-whats-new`; it must not copy `CHANGELOG.md` verbatim.
 
 ## 5. Quality verification loop
 

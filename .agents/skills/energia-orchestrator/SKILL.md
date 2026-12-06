@@ -20,5 +20,5 @@ Read and follow the personal skill and all of its references:
 
 Load **`orca-cli`** and native **`orchestration`** (`ORCA skills get orchestration`) for CLI syntax.
 
-Nestra epic closure does not auto-run `/whats-new`. Batch curated in-app copy via
+Nestra epic closure does not auto-run `/energia-whats-new`. Batch curated in-app copy via
 `docs/workflows/whats-new-workflow.md` before release.
