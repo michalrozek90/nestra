@@ -752,8 +752,8 @@ describe('shopping list persistence', { concurrency: false }, () => {
     assert.deepEqual(
       defaultOrder.items.map((item) => [item.productId, item.quantity]),
       [
-        [bread.id, 1],
         [milk.id, 2],
+        [bread.id, 1],
       ],
     );
 
@@ -1071,5 +1071,127 @@ describe('shopping list persistence', { concurrency: false }, () => {
     assert.ok(restoredByPreset !== undefined);
     assert.equal(restoredByPreset.archivedAt, null);
     assert.equal(restoredByPreset.usageCount, 3);
+  });
+
+  it('keeps a manual order until the list returns to store sorting', async (testContext) => {
+    if (
+      dataSource === undefined ||
+      shoppingListsService === undefined ||
+      shoppingProductsService === undefined ||
+      shoppingPresetsService === undefined ||
+      shoppingStoreProfilesService === undefined
+    ) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    const milk = await shoppingProductsService.createProduct(
+      ownerId,
+      'Milk',
+      SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+    );
+    const bread = await shoppingProductsService.createProduct(
+      ownerId,
+      'Bread',
+      SHOPPING_BUILT_IN_CATEGORY_IDS.bakery,
+    );
+    const eggs = await shoppingProductsService.createProduct(
+      ownerId,
+      'Eggs',
+      SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+    );
+    const list = await shoppingListsService.createList(ownerId, 'Saturday');
+    await shoppingListsService.addItem(ownerId, list.id, { productId: milk.id, quantity: 1 });
+    const added = await shoppingListsService.addItem(ownerId, list.id, {
+      productId: bread.id,
+      quantity: 1,
+    });
+    assert.equal(added.sortMode, 'store_profile');
+    assert.deepEqual(
+      added.items.map((item) => item.productId),
+      [milk.id, bread.id],
+    );
+
+    const profile = await shoppingStoreProfilesService.createProfile(ownerId, 'Dairy first');
+    await shoppingStoreProfilesService.replaceOrder(ownerId, profile.id, {
+      categoryIds: [
+        SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+        ...profile.categoryIds.filter(
+          (categoryId) => categoryId !== SHOPPING_BUILT_IN_CATEGORY_IDS.dairy,
+        ),
+      ],
+    });
+    const manual = await shoppingListsService.updateList(ownerId, list.id, {
+      storeProfileId: profile.id,
+      sortMode: 'manual',
+    });
+    assert.equal(manual.sortMode, 'manual');
+    assert.deepEqual(
+      manual.items.map((item) => [item.productId, item.quantity]),
+      [
+        [milk.id, 1],
+        [bread.id, 1],
+      ],
+    );
+
+    const milkItem = manual.items.find((item) => item.productId === milk.id);
+    const breadItem = manual.items.find((item) => item.productId === bread.id);
+    assert.ok(milkItem !== undefined && breadItem !== undefined);
+    const reordered = await shoppingListsService.replaceManualOrder(ownerId, list.id, {
+      itemIds: [breadItem.id, milkItem.id],
+    });
+    assert.deepEqual(
+      reordered.items.map((item) => [item.productId, item.quantity]),
+      [
+        [bread.id, 1],
+        [milk.id, 1],
+      ],
+    );
+
+    const merged = await shoppingListsService.addItem(ownerId, list.id, {
+      productId: milk.id,
+      quantity: 2,
+    });
+    assert.deepEqual(
+      merged.items.map((item) => [item.productId, item.quantity]),
+      [
+        [bread.id, 1],
+        [milk.id, 3],
+      ],
+    );
+
+    const preset = await shoppingPresetsService.createPreset(ownerId, {
+      name: 'Breakfast',
+      entries: [
+        { productId: bread.id, quantity: 1 },
+        { productId: eggs.id, quantity: 2 },
+      ],
+    });
+    const withPreset = await shoppingListsService.applyPresets(ownerId, list.id, {
+      presetIds: [preset.id],
+    });
+    assert.deepEqual(
+      withPreset.items.map((item) => [item.productId, item.quantity]),
+      [
+        [bread.id, 2],
+        [milk.id, 3],
+        [eggs.id, 2],
+      ],
+    );
+
+    const stored = await shoppingListsService.updateList(ownerId, list.id, {
+      sortMode: 'store_profile',
+    });
+    assert.equal(stored.sortMode, 'store_profile');
+    assert.deepEqual(
+      stored.items.map((item) => [item.productId, item.quantity, item.categoryId]),
+      [
+        [milk.id, 3, SHOPPING_BUILT_IN_CATEGORY_IDS.dairy],
+        [eggs.id, 2, SHOPPING_BUILT_IN_CATEGORY_IDS.dairy],
+        [bread.id, 2, SHOPPING_BUILT_IN_CATEGORY_IDS.bakery],
+      ],
+    );
   });
 });

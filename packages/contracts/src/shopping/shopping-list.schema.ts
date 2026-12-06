@@ -30,14 +30,29 @@ export const createShoppingListFromPresetSchema = z.strictObject({
   name: shoppingListNameSchema.optional(),
 });
 
+export const SHOPPING_LIST_SORT_MODES = ['store_profile', 'manual'] as const;
+
+export const shoppingListSortModeSchema = z.enum(SHOPPING_LIST_SORT_MODES);
+
+export type ShoppingListSortMode = z.infer<typeof shoppingListSortModeSchema>;
+
 export const updateShoppingListSchema = z
   .strictObject({
     name: shoppingListNameSchema.optional(),
     storeProfileId: z.uuid().nullable().optional(),
+    sortMode: shoppingListSortModeSchema.optional(),
   })
-  .refine((list) => list.name !== undefined || list.storeProfileId !== undefined, {
-    message: 'A shopping list update must change the name or the store profile.',
-  });
+  .refine(
+    (list) =>
+      list.name !== undefined || list.storeProfileId !== undefined || list.sortMode !== undefined,
+    {
+      message: 'A shopping list update must change the name, the store profile, or the sort mode.',
+    },
+  );
+
+export const replaceShoppingListOrderSchema = z.strictObject({
+  itemIds: z.array(z.uuid()).max(SHOPPING_LIST_ITEM_LIMIT),
+});
 
 export const shoppingListRouteParametersSchema = z.strictObject({
   listId: z.uuid(),
@@ -120,6 +135,7 @@ export const shoppingListSchema = z.strictObject({
   id: z.uuid(),
   name: shoppingListNameSchema,
   storeProfileId: z.uuid().nullable(),
+  sortMode: shoppingListSortModeSchema,
   items: z.array(shoppingListItemSchema),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -129,6 +145,7 @@ export const shoppingListSummarySchema = z.strictObject({
   id: z.uuid(),
   name: shoppingListNameSchema,
   storeProfileId: z.uuid().nullable(),
+  sortMode: shoppingListSortModeSchema,
   itemCount: z.number().int().min(0).max(SHOPPING_LIST_ITEM_LIMIT),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -145,6 +162,7 @@ export type AddShoppingListItem = z.infer<typeof addShoppingListItemSchema>;
 export type AddShoppingListItemEnsuringList = z.infer<typeof addShoppingListItemEnsuringListSchema>;
 export type UpdateShoppingListItem = z.infer<typeof updateShoppingListItemSchema>;
 export type ApplyShoppingListPresets = z.infer<typeof applyShoppingListPresetsSchema>;
+export type ReplaceShoppingListOrder = z.infer<typeof replaceShoppingListOrderSchema>;
 export type ShoppingListItem = z.infer<typeof shoppingListItemSchema>;
 export type ShoppingList = z.infer<typeof shoppingListSchema>;
 export type ShoppingListSummary = z.infer<typeof shoppingListSummarySchema>;

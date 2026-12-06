@@ -60,7 +60,7 @@ export async function persistShoppingListStoreOrder(
     where: { id: listId, userId },
   });
 
-  if (list === null) {
+  if (list === null || list.sortMode === 'manual') {
     return;
   }
 

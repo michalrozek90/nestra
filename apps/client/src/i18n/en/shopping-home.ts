@@ -20,6 +20,7 @@ export const enShoppingHome = {
   menu: 'Actions for {{name}}',
   rename: 'Rename',
   changeStoreOrder: 'Store order',
+  changeManualOrder: 'Arrange products',
   deleteList: 'Delete list',
   createTitle: 'New list',
   renameTitle: 'Rename list',

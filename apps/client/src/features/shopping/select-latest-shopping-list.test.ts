@@ -9,6 +9,7 @@ function shoppingList(
   return {
     name: 'List',
     storeProfileId: null,
+    sortMode: 'store_profile',
     itemCount: 0,
     createdAt: list.updatedAt,
     ...list,

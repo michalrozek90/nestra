@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -40,6 +41,7 @@ import { CreateShoppingListDto } from './dto/create-shopping-list.dto';
 import { ShoppingListItemRouteParametersDto } from './dto/shopping-list-item-route-parameters.dto';
 import { ShoppingListRouteParametersDto } from './dto/shopping-list-route-parameters.dto';
 import { ShoppingListSummaryListDto } from './dto/shopping-list-summary-list.dto';
+import { ReplaceShoppingListOrderDto } from './dto/replace-shopping-list-order.dto';
 import { ShoppingListDto } from './dto/shopping-list.dto';
 import { UpdateShoppingListItemDto } from './dto/update-shopping-list-item.dto';
 import { UpdateShoppingListDto } from './dto/update-shopping-list.dto';
@@ -161,6 +163,28 @@ export class ShoppingListsController {
       this.getAuthenticatedUserId(request),
       parameters.listId,
       listInput,
+    );
+  }
+
+  @Put(':listId/order')
+  @ApiOperation({ summary: 'Replace the manual product order of an owned shopping list' })
+  @ApiParam({ name: 'listId', required: true, schema: { type: 'string', format: 'uuid' } })
+  @ApiBody({ type: ReplaceShoppingListOrderDto })
+  @ZodResponse({ status: HttpStatus.OK, type: ShoppingListDto })
+  @ApiOkResponse({ type: ShoppingListDto })
+  @ApiBadRequestResponse({ type: ApiErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorResponseDto })
+  @ApiNotFoundResponse({ type: ApiErrorResponseDto })
+  @ApiConflictResponse({ type: ApiErrorResponseDto })
+  async replaceManualOrder(
+    @Req() request: RequestWithAccessToken,
+    @Param() parameters: ShoppingListRouteParametersDto,
+    @Body() order: ReplaceShoppingListOrderDto,
+  ): Promise<ShoppingList> {
+    return this.shoppingListsService.replaceManualOrder(
+      this.getAuthenticatedUserId(request),
+      parameters.listId,
+      order,
     );
   }
 

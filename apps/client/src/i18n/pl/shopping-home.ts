@@ -24,6 +24,7 @@ export const plShoppingHome = {
   menu: 'Działania dla {{name}}',
   rename: 'Zmień nazwę',
   changeStoreOrder: 'Układ sklepu',
+  changeManualOrder: 'Ułóż produkty',
   deleteList: 'Usuń listę',
   createTitle: 'Nowa lista',
   renameTitle: 'Zmień nazwę listy',

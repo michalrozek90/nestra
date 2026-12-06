@@ -87,6 +87,17 @@ export function ShoppingListScreen({
               title={t('changeStoreOrder')}
             />
             <Menu.Item
+              leadingIcon="gesture-swipe-vertical"
+              onPress={() => {
+                setIsMenuOpen(false);
+                router.push({
+                  pathname: '/shopping/[listId]/manual-order',
+                  params: { listId: list.id },
+                });
+              }}
+              title={t('changeManualOrder')}
+            />
+            <Menu.Item
               leadingIcon="delete"
               onPress={() => {
                 setIsMenuOpen(false);
