@@ -288,7 +288,7 @@ export function useShoppingPresetHomeMutations(userId: string) {
     mutationFn: (input: { readonly presetId: string; readonly name: string }) =>
       updateShoppingPreset(input.presetId, { name: input.name }),
     onSuccess: async (preset) => {
-      queryClient.setQueryData(shoppingQueryKeys.preset(userId, preset.id), preset);
+      writeCachedShoppingPreset(queryClient, userId, preset.id, preset);
       await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
     onError: (error: unknown, input) => {
