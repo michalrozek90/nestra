@@ -5,6 +5,7 @@ import typescriptEslint from 'typescript-eslint';
 export default typescriptEslint.config(
   {
     ignores: [
+      '.energia-tmp/**',
       '**/node_modules/**',
       '**/dist/**',
       '**/dist-test/**',

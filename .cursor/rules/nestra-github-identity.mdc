@@ -1,0 +1,14 @@
+---
+description: Nestra — GitHub and git must use personal michalrozek90@gmail.com only
+alwaysApply: true
+---
+
+# GitHub identity (Nestra only)
+
+Personal repository **`michalrozek90/nestra`**. See `docs/development/git-identity.md` and `AGENTS.md`.
+
+Allowed: **`michalrozek90`** / **`michalrozek90@gmail.com`**. Forbidden: **`rozekmichal`**, company email, `github-work` MCP for writes.
+
+**Automatic (after `pnpm install:git-hooks`):** `.githooks/pre-push` runs `check:git-identity` then **`pnpm verify`** — same as CI Quality gate. Agents must still run **`pnpm verify`** before the first push in a session even when hooks are not installed.
+
+Agents: run `pnpm check:git-identity` once per new shell before first push/`gh pr comment`.
