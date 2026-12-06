@@ -95,10 +95,7 @@ export function useShoppingPresetCatalogQuery(userId: string, presetId: string) 
         const key = query.queryKey;
 
         return (
-          key[0] === 'shopping' &&
-          key[3] === 'preset' &&
-          key[5] === 'catalog' &&
-          key[1] !== userId
+          key[0] === 'shopping' && key[3] === 'preset' && key[5] === 'catalog' && key[1] !== userId
         );
       },
     });
