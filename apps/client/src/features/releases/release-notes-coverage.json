@@ -5,51 +5,26 @@
       "changeId": "quietFirstLaunch",
       "epics": [],
       "issues": [],
-      "pullRequests": [
-        174
-      ]
+      "pullRequests": [174]
     },
     {
       "changeId": "whatsNewHistory",
       "epics": [],
       "issues": [],
-      "pullRequests": [
-        186
-      ]
+      "pullRequests": [186]
     },
     {
       "changeId": "deleteAccount",
       "epics": [],
       "issues": [],
-      "pullRequests": [
-        187
-      ]
+      "pullRequests": [187]
     },
     {
       "changeId": "shoppingModule",
-      "epics": [
-        150
-      ],
+      "epics": [150],
       "issues": [],
       "pullRequests": [
-        172,
-        189,
-        190,
-        191,
-        192,
-        200,
-        201,
-        202,
-        203,
-        204,
-        206,
-        207,
-        208,
-        209,
-        210,
-        211,
-        212,
-        213
+        172, 189, 190, 191, 192, 200, 201, 202, 203, 204, 206, 207, 208, 209, 210, 211, 212, 213
       ]
     },
     {
@@ -57,9 +32,7 @@
       "epics": [],
       "issues": [],
       "pullRequests": [],
-      "commitShas": [
-        "090e37b"
-      ]
+      "commitShas": ["090e37b"]
     }
   ]
 }
