@@ -23,6 +23,7 @@ import { useShoppingPresetHomeMutations } from '../presets/use-shopping-preset-q
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import type { ShoppingHome } from './shopping-home-api';
 import { ShoppingListNameDialog, type ShoppingListDialogMode } from './shopping-list-name-dialog';
+import { useCreateShoppingListFromPreset } from './use-shopping-home';
 import {
   resolveShoppingHomeView,
   visibleShoppingLists,
@@ -177,7 +178,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
               }
 
               setDialog(null);
-              if (command.kind === 'create') {
+              if (command.kind === 'create' || command.kind === 'createFromPreset') {
                 router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
               }
             });
@@ -198,8 +199,13 @@ function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly
   const { pendingRemovals } = useShoppingUndo();
   const { savePresetMutation, renamePresetMutation, deletePreset } =
     useShoppingPresetHomeMutations(userId);
+  const createListFromPresetMutation = useCreateShoppingListFromPreset(userId);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ShoppingPresetDialogMode | null>(null);
+  const [listDialog, setListDialog] = useState<Extract<
+    ShoppingListDialogMode,
+    { kind: 'createFromPreset' }
+  > | null>(null);
   const presets = visibleShoppingPresets(home.presets, pendingRemovals);
   const atPresetLimit = home.presets.length >= SHOPPING_PRESET_LIMIT;
   const presetMutation = dialog?.kind === 'rename' ? renamePresetMutation : savePresetMutation;
@@ -275,6 +281,19 @@ function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly
                 visible={openMenuId === preset.id}
               >
                 <Menu.Item
+                  leadingIcon="playlist-plus"
+                  onPress={() => {
+                    setOpenMenuId(null);
+                    createListFromPresetMutation.reset();
+                    setListDialog({
+                      kind: 'createFromPreset',
+                      presetId: preset.id,
+                      name: preset.name,
+                    });
+                  }}
+                  title={t('startListFromPreset')}
+                />
+                <Menu.Item
                   leadingIcon="pencil"
                   onPress={() => {
                     setOpenMenuId(null);
@@ -296,6 +315,32 @@ function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly
           ))
         )}
       </View>
+      {listDialog ? (
+        <ShoppingListNameDialog
+          hasError={createListFromPresetMutation.isError}
+          isSaving={createListFromPresetMutation.isPending}
+          key={listDialog.presetId}
+          mode={listDialog}
+          onClose={() => {
+            if (!createListFromPresetMutation.isPending) {
+              setListDialog(null);
+            }
+          }}
+          onSubmit={(command) => {
+            if (command.kind !== 'createFromPreset') {
+              return;
+            }
+
+            void createListFromPresetMutation
+              .mutateAsync({ presetId: command.presetId, name: command.name })
+              .then((list) => {
+                setListDialog(null);
+                router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
+              })
+              .catch(() => undefined);
+          }}
+        />
+      ) : null}
       {dialog ? (
         <ShoppingPresetNameDialog
           hasError={presetMutation.isError}

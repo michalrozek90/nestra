@@ -2,6 +2,7 @@ export const plShoppingPreset = {
   create: 'Nowy preset',
   openPreset: 'Otwórz {{name}}',
   deletePreset: 'Usuń preset',
+  startListFromPreset: 'Utwórz nową listę',
   createTitle: 'Nowy preset',
   saveListAsPreset: 'Zapisz jako preset',
   saveListAsPresetTitle: 'Zapisz jako preset',

@@ -15,6 +15,7 @@
   "shoppingPresets": "You can create, edit, and delete shopping presets with undo, store order, and remembered products.",
   "shoppingSaveListAsPreset": "You can save a shopping list as a new preset without changing the list.",
   "shoppingListEditMode": "Shopping lists now have separate shop and edit modes so buying stays fast while you prepare a list.",
+  "shoppingListFromPreset": "You can start a new shopping list directly from a preset.",
   "desktopGoogleAuthentication": "You can sign in with Google now!",
   "slowStartupAuthentication": "Sign-in waits if the start takes a moment.",
   "googleAuthentication": "You can now sign in or create your Nestra account with Google on every supported platform, including the Windows desktop app, while keeping password access available.",

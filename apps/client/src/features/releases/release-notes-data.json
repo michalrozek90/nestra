@@ -16,7 +16,8 @@
       "shoppingSettings",
       "shoppingPresets",
       "shoppingSaveListAsPreset",
-      "shoppingListEditMode"
+      "shoppingListEditMode",
+      "shoppingListFromPreset"
     ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },

@@ -28,6 +28,10 @@ export const plShoppingHome = {
   deleteList: 'Usuń listę',
   deletePreset: 'Usuń szablon',
   createTitle: 'Nowa lista',
+  createFromPresetTitle: 'Nowa lista z szablonu',
+  createFromPresetDescription:
+    'Lista zaczyna się od produktów z tego szablonu. Możesz zmienić nazwę przed zapisaniem.',
+  startListFromPreset: 'Utwórz nową listę',
   renameTitle: 'Zmień nazwę listy',
   name: 'Nazwa listy',
   nameDescription: 'Maksymalnie 40 znaków.',

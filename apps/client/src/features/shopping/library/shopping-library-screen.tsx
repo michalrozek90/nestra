@@ -12,6 +12,11 @@ import { SectionHeader } from '@/components/section-header';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import {
+  ShoppingListNameDialog,
+  type ShoppingListDialogMode,
+} from '../home/shopping-list-name-dialog';
+import { useCreateShoppingListFromPreset } from '../home/use-shopping-home';
 import { withoutPendingEntities } from './library-visibility';
 import { useShoppingLibrary } from './use-shopping-library';
 
@@ -20,7 +25,12 @@ export function ShoppingLibraryScreen({ userId }: { readonly userId: string }) {
   const router = useRouter();
   const theme = useNestraTheme();
   const { libraryQuery, pendingRemovals, deleteList, deletePreset } = useShoppingLibrary(userId);
+  const createListFromPresetMutation = useCreateShoppingListFromPreset(userId);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [listDialog, setListDialog] = useState<Extract<
+    ShoppingListDialogMode,
+    { kind: 'createFromPreset' }
+  > | null>(null);
   const lists = withoutPendingEntities(libraryQuery.data?.lists ?? [], pendingRemovals, 'list');
   const presets = withoutPendingEntities(
     libraryQuery.data?.presets ?? [],
@@ -106,6 +116,19 @@ export function ShoppingLibraryScreen({ userId }: { readonly userId: string }) {
                 visible={openMenuId === `preset:${preset.id}`}
               >
                 <Menu.Item
+                  leadingIcon="playlist-plus"
+                  onPress={() => {
+                    setOpenMenuId(null);
+                    createListFromPresetMutation.reset();
+                    setListDialog({
+                      kind: 'createFromPreset',
+                      presetId: preset.id,
+                      name: preset.name,
+                    });
+                  }}
+                  title={t('startListFromPreset')}
+                />
+                <Menu.Item
                   leadingIcon="delete"
                   onPress={() => {
                     setOpenMenuId(null);
@@ -117,6 +140,32 @@ export function ShoppingLibraryScreen({ userId }: { readonly userId: string }) {
             </View>
           ))}
         </View>
+      ) : null}
+      {listDialog ? (
+        <ShoppingListNameDialog
+          hasError={createListFromPresetMutation.isError}
+          isSaving={createListFromPresetMutation.isPending}
+          key={listDialog.presetId}
+          mode={listDialog}
+          onClose={() => {
+            if (!createListFromPresetMutation.isPending) {
+              setListDialog(null);
+            }
+          }}
+          onSubmit={(command) => {
+            if (command.kind !== 'createFromPreset') {
+              return;
+            }
+
+            void createListFromPresetMutation
+              .mutateAsync({ presetId: command.presetId, name: command.name })
+              .then((list) => {
+                setListDialog(null);
+                router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
+              })
+              .catch(() => undefined);
+          }}
+        />
       ) : null}
     </Screen>
   );
