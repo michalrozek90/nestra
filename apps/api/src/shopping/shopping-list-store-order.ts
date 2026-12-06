@@ -8,6 +8,8 @@ import { ShoppingStorePreferenceEntity } from './entities/shopping-store-prefere
 import { ShoppingStoreProfileCategoryEntity } from './entities/shopping-store-profile-category.entity';
 import { ShoppingStoreProfileEntity } from './entities/shopping-store-profile.entity';
 
+const SHOPPING_LIST_POSITION_REORDER_OFFSET = 1_000_000;
+
 type ShoppingListItemSortKey = {
   readonly id: string;
   readonly productId: string;
@@ -115,13 +117,22 @@ export async function persistShoppingListStoreOrder(
 
   await entityManager.query(
     `
+      UPDATE shopping_list_items
+      SET position = position + $2,
+          updated_at = now()
+      WHERE list_id = $1
+    `,
+    [list.id, SHOPPING_LIST_POSITION_REORDER_OFFSET],
+  );
+
+  await entityManager.query(
+    `
       UPDATE shopping_list_items AS item
       SET position = ranked.next_position,
           updated_at = now()
       FROM unnest($1::uuid[], $2::int[]) AS ranked(id, next_position)
       WHERE item.list_id = $3
         AND item.id = ranked.id
-        AND item.position <> ranked.next_position
     `,
     [ordered.map((item) => item.id), ordered.map((_item, index) => index), list.id],
   );

@@ -394,12 +394,15 @@ export class ShoppingListsService {
       }
 
       await this.touchOwnedList(listRepository, userId, list.id);
-      await persistShoppingListStoreOrder(
-        entityManager,
-        userId,
-        list.id,
-        movedProductId === undefined ? [] : [movedProductId],
-      );
+
+      if (itemInput.name !== undefined) {
+        await persistShoppingListStoreOrder(
+          entityManager,
+          userId,
+          list.id,
+          movedProductId === undefined ? [] : [movedProductId],
+        );
+      }
 
       return this.readOwnedList(
         listRepository,
