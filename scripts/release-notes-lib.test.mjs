@@ -136,6 +136,27 @@ describe('validateReleaseNotes', () => {
     );
   });
 
+  it('allows consolidating Unreleased identifiers before release candidate promotion', () => {
+    const baseline = createReleaseNotesData();
+
+    assert.doesNotThrow(() =>
+      validateReleaseNotes({
+        baseline: {
+          releaseNotesData: baseline,
+          englishTranslations: translations,
+          polishTranslations: translations,
+        },
+        englishTranslations: { firstChange: translations.firstChange, mergedChange: 'Merged copy.' },
+        polishTranslations: { firstChange: translations.firstChange, mergedChange: 'Merged copy.' },
+        productVersion: '0.3.0',
+        releaseNotesData: {
+          unreleased: { new: ['mergedChange'], fixes: [] },
+          released: baseline.released,
+        },
+      }),
+    );
+  });
+
   it('rejects silently changed released history', () => {
     const baseline = createReleaseNotesData();
     const current = createReleaseNotesData();

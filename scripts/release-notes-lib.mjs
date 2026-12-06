@@ -118,6 +118,7 @@ export function validateReleaseNotes({
   if (baseline !== undefined) {
     validatePreservedHistory({
       baseline,
+      candidateVersion,
       englishTranslations,
       polishTranslations,
       releaseNotesData,
@@ -308,6 +309,7 @@ function requireConciseTranslation(translation, scope) {
 
 function validatePreservedHistory({
   baseline,
+  candidateVersion,
   englishTranslations,
   polishTranslations,
   releaseNotesData,
@@ -335,6 +337,10 @@ function validatePreservedHistory({
         throw new Error(`Released Polish copy ${changeId} cannot be changed silently.`);
       }
     }
+  }
+
+  if (candidateVersion === undefined) {
+    return;
   }
 
   const currentChangeIds = new Set([
