@@ -13,6 +13,11 @@ import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import {
+  ShoppingListNameDialog,
+  type ShoppingListDialogMode,
+} from '../home/shopping-list-name-dialog';
+import { useCreateShoppingListFromPreset } from '../home/use-shopping-home';
 import { ShoppingProductEntryEditor } from '../components/shopping-product-entry-editor';
 import { ShoppingProductRow } from '../components/shopping-product-row';
 import {
@@ -53,10 +58,15 @@ export function ShoppingPresetScreen({
   const { fontScale } = useWindowDimensions();
   const catalogQuery = useShoppingPresetCatalogQuery(userId, presetId);
   const { deletePreset } = useShoppingPresetHomeMutations(userId);
+  const createListFromPresetMutation = useCreateShoppingListFromPreset(userId);
   const { pendingRemovals, removeEntry } = useShoppingPresetEntryRemoval(userId, presetId);
   const { replaceMutation, changeQuantity } = useShoppingPresetQuantityMutation(userId, presetId);
   const editMutation = useShoppingPresetEntryEditor(userId, presetId);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [listDialog, setListDialog] = useState<Extract<
+    ShoppingListDialogMode,
+    { kind: 'createFromPreset' }
+  > | null>(null);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [nameEdit, setNameEdit] = useState<PresetNameEdit | null>(null);
   const isPresetIdValid = isShoppingPresetId(presetId);
@@ -132,6 +142,19 @@ export function ShoppingPresetScreen({
             onDismiss={() => setIsMenuOpen(false)}
             visible={isMenuOpen}
           >
+            <Menu.Item
+              leadingIcon="playlist-plus"
+              onPress={() => {
+                setIsMenuOpen(false);
+                createListFromPresetMutation.reset();
+                setListDialog({
+                  kind: 'createFromPreset',
+                  presetId: preset.id,
+                  name: preset.name,
+                });
+              }}
+              title={t('startListFromPreset')}
+            />
             <Menu.Item
               leadingIcon="sort"
               onPress={() => {
@@ -265,6 +288,32 @@ export function ShoppingPresetScreen({
           {errorMessage}
         </Text>
       )}
+      {listDialog ? (
+        <ShoppingListNameDialog
+          hasError={createListFromPresetMutation.isError}
+          isSaving={createListFromPresetMutation.isPending}
+          key={listDialog.presetId}
+          mode={listDialog}
+          onClose={() => {
+            if (!createListFromPresetMutation.isPending) {
+              setListDialog(null);
+            }
+          }}
+          onSubmit={(command) => {
+            if (command.kind !== 'createFromPreset') {
+              return;
+            }
+
+            void createListFromPresetMutation
+              .mutateAsync({ presetId: command.presetId, name: command.name })
+              .then((list) => {
+                setListDialog(null);
+                router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
+              })
+              .catch(() => undefined);
+          }}
+        />
+      ) : null}
       {nameEdit === null ? null : (
         <ShoppingProductEntryEditor
           cancelLabel={t('cancel')}

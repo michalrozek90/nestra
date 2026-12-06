@@ -1,4 +1,5 @@
 import {
+  createShoppingListFromPresetSchema,
   createShoppingListSchema,
   shoppingListSchema,
   shoppingListSummaryListSchema,
@@ -19,6 +20,7 @@ export type ShoppingHome = {
 
 export type ShoppingListCommand =
   | { readonly kind: 'create'; readonly name: string }
+  | { readonly kind: 'createFromPreset'; readonly presetId: string; readonly name: string }
   | { readonly kind: 'rename'; readonly listId: string; readonly name: string };
 
 export async function fetchShoppingHome(signal: AbortSignal): Promise<ShoppingHome> {
@@ -46,6 +48,17 @@ export async function saveShoppingList(command: ShoppingListCommand): Promise<Sh
     const response = await apiClient.post<unknown>(
       '/shopping/lists',
       createShoppingListSchema.parse({ name: command.name }),
+    );
+    return shoppingListSchema.parse(response.data);
+  }
+
+  if (command.kind === 'createFromPreset') {
+    const response = await apiClient.post<unknown>(
+      '/shopping/lists/from-preset',
+      createShoppingListFromPresetSchema.parse({
+        presetId: command.presetId,
+        name: command.name,
+      }),
     );
     return shoppingListSchema.parse(response.data);
   }

@@ -12,6 +12,7 @@ import { parseShoppingListName } from './shopping-home-state';
 
 export type ShoppingListDialogMode =
   | { readonly kind: 'create' }
+  | { readonly kind: 'createFromPreset'; readonly presetId: string; readonly name: string }
   | { readonly kind: 'rename'; readonly listId: string; readonly name: string };
 
 type ShoppingListNameDialogProps = {
@@ -31,7 +32,9 @@ export function ShoppingListNameDialog({
 }: ShoppingListNameDialogProps) {
   const { t } = useTranslation('shoppingHome');
   const theme = useNestraTheme();
-  const [name, setName] = useState(mode.kind === 'rename' ? mode.name : '');
+  const [name, setName] = useState(
+    mode.kind === 'rename' || mode.kind === 'createFromPreset' ? mode.name : '',
+  );
   const parsedName = parseShoppingListName(name);
 
   function submit() {
@@ -39,16 +42,24 @@ export function ShoppingListNameDialog({
       return;
     }
 
-    onSubmit(
-      mode.kind === 'create'
-        ? { kind: 'create', name: parsedName }
-        : { kind: 'rename', listId: mode.listId, name: parsedName },
-    );
+    if (mode.kind === 'create') {
+      onSubmit({ kind: 'create', name: parsedName });
+      return;
+    }
+
+    if (mode.kind === 'createFromPreset') {
+      onSubmit({ kind: 'createFromPreset', presetId: mode.presetId, name: parsedName });
+      return;
+    }
+
+    onSubmit({ kind: 'rename', listId: mode.listId, name: parsedName });
   }
 
   return (
     <ActionDialog
-      description={t('nameDescription')}
+      description={
+        mode.kind === 'createFromPreset' ? t('createFromPresetDescription') : t('nameDescription')
+      }
       descriptionAccessory={
         <>
           <TextInput
@@ -72,7 +83,13 @@ export function ShoppingListNameDialog({
       }
       dismissable={!isSaving}
       onDismiss={onClose}
-      title={mode.kind === 'create' ? t('createTitle') : t('renameTitle')}
+      title={
+        mode.kind === 'rename'
+          ? t('renameTitle')
+          : mode.kind === 'createFromPreset'
+            ? t('createFromPresetTitle')
+            : t('createTitle')
+      }
       visible
     >
       <Button isDisabled={isSaving} label={t('cancel')} onPress={onClose} variant="secondary" />

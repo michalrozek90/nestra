@@ -24,6 +24,10 @@ export const enShoppingHome = {
   deleteList: 'Delete list',
   deletePreset: 'Delete preset',
   createTitle: 'New list',
+  createFromPresetTitle: 'New list from preset',
+  createFromPresetDescription:
+    'The list starts with products from this preset. You can change the name before saving.',
+  startListFromPreset: 'Start new list',
   renameTitle: 'Rename list',
   name: 'List name',
   nameDescription: 'Use up to 40 characters.',

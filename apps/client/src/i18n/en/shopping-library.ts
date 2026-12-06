@@ -9,6 +9,7 @@ export const enShoppingLibrary = {
   menu: 'Actions for {{name}}',
   deleteList: 'Delete list',
   deletePreset: 'Delete preset',
+  startListFromPreset: 'Start new list',
   emptyLists: 'Shopping lists you create appear here.',
   emptyPresets: 'Presets you save appear here.',
   loading: 'Loading lists and presets',

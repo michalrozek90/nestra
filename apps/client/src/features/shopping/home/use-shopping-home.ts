@@ -59,6 +59,9 @@ function useShoppingListActions(userId: string) {
           queryKey: shoppingQueryKeys.list(userId, command.listId),
         });
       }
+      if (command.kind === 'create' || command.kind === 'createFromPreset') {
+        await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.home(userId) });
+      }
     },
   });
 
@@ -98,4 +101,33 @@ function useShoppingListActions(userId: string) {
   }
 
   return { pendingRemovals, mutation, runCommand, deleteList, deletePreset };
+}
+
+export function useCreateShoppingListFromPreset(userId: string) {
+  const queryClient = useQueryClient();
+  const { commitPendingRemovals } = useShoppingUndo();
+
+  return useMutation({
+    mutationFn: async (input: { readonly presetId: string; readonly name: string }) => {
+      await commitPendingRemovals();
+      return saveShoppingList({
+        kind: 'createFromPreset',
+        presetId: input.presetId,
+        name: input.name,
+      });
+    },
+    onSuccess: (list) => {
+      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+    },
+    onError: (error: unknown, input) => {
+      logger.error('Shopping list could not be started from a preset', error, {
+        operation: 'createListFromPreset',
+        presetId: input.presetId,
+      });
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.home(userId) });
+    },
+  });
 }

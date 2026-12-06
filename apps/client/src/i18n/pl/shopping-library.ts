@@ -8,6 +8,7 @@ export const plShoppingLibrary = {
   menu: 'Działania dla {{name}}',
   deleteList: 'Usuń listę',
   deletePreset: 'Usuń szablon',
+  startListFromPreset: 'Utwórz nową listę',
   emptyLists: 'Utworzone listy zakupów pojawią się tutaj.',
   emptyPresets: 'Zapisane szablony pojawią się tutaj.',
   loading: 'Wczytywanie list i szablonów',
