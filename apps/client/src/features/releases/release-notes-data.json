@@ -6,7 +6,8 @@
       "deleteAccount",
       "storeSortingProfiles",
       "shoppingProductSuggestions",
-      "shoppingProductRows"
+      "shoppingProductRows",
+      "shoppingListOverview"
     ],
     "fixes": ["desktopGoogleAuthentication", "slowStartupAuthentication"]
   },

@@ -3,14 +3,16 @@ import { StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 
-import { ShoppingAddProductSection } from './shopping-add-product-panel';
-import { ShoppingProductListSection } from './shopping-product-list-screen';
+import { ShoppingAddProductSection } from '../components/shopping-add-product-panel';
+import { ShoppingProductListSection } from '../components/shopping-product-list-screen';
+import { ShoppingHomeSection } from './shopping-home-screen';
 
-export function ShoppingLandingScreen() {
+export function ShoppingLandingScreen({ userId }: { readonly userId: string }) {
   return (
     <Screen contentStyle={styles.screenContent} isScrollable={false}>
       <View style={styles.content}>
         <ShoppingAddProductSection />
+        <ShoppingHomeSection userId={userId} />
         <ShoppingProductListSection layout="embedded" />
       </View>
     </Screen>
