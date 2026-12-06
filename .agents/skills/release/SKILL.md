@@ -26,7 +26,7 @@ duplicate the workflow here.
    release-note coverage gate in `docs/workflows/release-workflow.md` section 2: `pnpm
 audit:release-notes-coverage -- --gate --json`. If blocked or copy is incomplete, read and follow
    `docs/workflows/whats-new-workflow.md` in this session (do not ask the owner to re-type
-   `/whats-new`). Continue only after `gateStatus` is `clear`, or after explicit owner waiver with
+   `/energia-whats-new`). Continue only after `gateStatus` is `clear`, or after explicit owner waiver with
    `--waive-uncovered`. Do not dispatch Release Please while the gate is blocked.
 7. Stop before merge or publication and report the evidence when any identity, freshness, check,
    artifact, or release validation is missing, failing, ambiguous, or suspicious.

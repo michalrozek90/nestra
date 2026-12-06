@@ -1,0 +1,4 @@
+interface:
+  display_name: "Energia What's new"
+  short_description: Prepare curated Co nowego copy for the next Nestra release.
+  default_prompt: Use $energia-whats-new to prepare in-app release notes for the next Nestra release.

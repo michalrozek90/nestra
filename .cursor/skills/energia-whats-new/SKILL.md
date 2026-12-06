@@ -1,12 +1,12 @@
 ﻿---
-name: whats-new
+name: energia-whats-new
 description: >-
-  Use when the user invokes /whats-new or $whats-new.
+  Use when the user invokes /energia-whats-new or $energia-whats-new.
 user-invocable: true
 disable-model-invocation: true
 ---
 
-# What's new
+# Energia What's new
 
 Thin repo entrypoint. Do not duplicate policy here.
 
@@ -19,5 +19,5 @@ docs/workflows/whats-new-workflow.md
 Repository adapter:
 
 ```text
-.agents/skills/whats-new/
+.agents/skills/energia-whats-new/
 ```

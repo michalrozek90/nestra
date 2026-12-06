@@ -1,7 +1,0 @@
-interface:
-  display_name: 'Whats new'
-  short_description: "Prepare curated Co nowego / What's new copy"
-  default_prompt: 'Use $whats-new to prepare in-app release notes for the next Nestra release.'
-
-policy:
-  allow_implicit_invocation: false
