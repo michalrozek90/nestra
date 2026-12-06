@@ -57,6 +57,18 @@ export async function saveShoppingList(command: ShoppingListCommand): Promise<Sh
   return shoppingListSchema.parse(response.data);
 }
 
+export async function assignShoppingListStoreProfile(
+  listId: string,
+  storeProfileId: string,
+): Promise<ShoppingList> {
+  const response = await apiClient.patch<unknown>(
+    `/shopping/lists/${listId}`,
+    updateShoppingListSchema.parse({ storeProfileId }),
+  );
+
+  return shoppingListSchema.parse(response.data);
+}
+
 export async function deleteShoppingList(listId: string): Promise<void> {
   try {
     await apiClient.delete(`/shopping/lists/${listId}`);

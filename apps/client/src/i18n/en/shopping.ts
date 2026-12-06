@@ -44,6 +44,7 @@ export const enShopping = {
     unexpected: 'The product could not be updated. Try again.',
     suggestionsUnavailable: 'Suggestions are unavailable right now. Try again.',
   },
+  orderBack: 'Back to list',
   orderTitle: 'Shopping',
   orderDescription: 'Products follow the store order you choose.',
   orderProfile: 'Store order',

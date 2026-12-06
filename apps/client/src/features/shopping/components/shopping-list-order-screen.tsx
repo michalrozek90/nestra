@@ -1,7 +1,8 @@
 import type { ShoppingCategory } from '@nestra/contracts';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
@@ -14,14 +15,25 @@ import { getSelectedLanguage } from '@/i18n/i18n';
 import { spacing, typography } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import { isShoppingListMissing } from '../home/shopping-home-api';
 import { useShoppingListOrder } from '../api/use-shopping-list-order';
 
-export function ShoppingListOrderScreen({ userId }: { readonly userId: string }) {
+export function ShoppingListOrderScreen({
+  userId,
+  listId,
+}: {
+  readonly userId: string;
+  readonly listId: string;
+}) {
   const { t } = useTranslation('shopping');
+  const router = useRouter();
   const theme = useNestraTheme();
-  const { orderQuery, mutation } = useShoppingListOrder(userId);
+  const { orderQuery, mutation, isListIdValid } = useShoppingListOrder(userId, listId);
   const snapshot = orderQuery.data;
-  const list = snapshot?.list ?? null;
+  const list = snapshot?.list;
+  const isMissing =
+    !isListIdValid || (list === undefined && isShoppingListMissing(orderQuery.error));
+  const showLoadFailure = list === undefined && (orderQuery.isError || !isListIdValid);
   const profiles = snapshot?.profiles.collection.profiles ?? [];
   const categories = snapshot?.profiles.categories ?? [];
   const effectiveProfileId =
@@ -29,24 +41,38 @@ export function ShoppingListOrderScreen({ userId }: { readonly userId: string })
   const selectedProfile = profiles.find((profile) => profile.id === effectiveProfileId) ?? null;
 
   function selectProfile(storeProfileId: string) {
-    if (list === null || list.storeProfileId === storeProfileId || mutation.isPending) {
+    if (list === undefined || list.storeProfileId === storeProfileId || mutation.isPending) {
       return;
     }
 
     mutation.mutate({ listId: list.id, storeProfileId });
   }
 
+  function leaveOrder() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.dismissTo({ pathname: '/shopping/[listId]', params: { listId } });
+  }
+
   return (
     <Screen contentStyle={styles.screen} isScrollable={false}>
-      <Header
-        description={list === null ? t('orderDescription') : list.name}
-        title={t('orderTitle')}
-      />
+      <View style={styles.topBar}>
+        <IconButton accessibilityLabel={t('orderBack')} icon="arrow-left" onPress={leaveOrder} />
+        <View style={styles.title}>
+          <Header
+            description={list === undefined ? t('orderDescription') : list.name}
+            title={t('orderTitle')}
+          />
+        </View>
+      </View>
       {orderQuery.isPending ? <Loader accessibilityLabel={t('orderLoading')} /> : null}
-      {orderQuery.isError ? (
+      {showLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
-            {t('orderLoadError')}
+            {isMissing ? t('errors.listNotFound') : t('orderLoadError')}
           </Text>
           <Button
             isLoading={orderQuery.isFetching}
@@ -57,9 +83,6 @@ export function ShoppingListOrderScreen({ userId }: { readonly userId: string })
             variant="secondary"
           />
         </View>
-      ) : null}
-      {orderQuery.isSuccess && list === null ? (
-        <EmptyState description={t('orderEmptyDescription')} title={t('orderEmptyTitle')} />
       ) : null}
       {list ? (
         <View style={styles.listColumn}>
@@ -168,5 +191,13 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.sm,
+  },
+  title: {
+    flex: 1,
+  },
+  topBar: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    marginHorizontal: -spacing.sm,
   },
 });

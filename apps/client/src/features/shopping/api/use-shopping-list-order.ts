@@ -3,25 +3,24 @@ import { useEffect } from 'react';
 
 import { logger } from '@/infrastructure/logging/logger';
 
+import { assignShoppingListStoreProfile, fetchShoppingList } from '../home/shopping-home-api';
+import { isShoppingListId } from '../home/shopping-home-state';
 import {
   fetchStoreProfiles,
   type StoreProfilesSnapshot,
 } from '../store-profiles/store-profiles-api';
-import {
-  assignShoppingListStoreProfile,
-  getShoppingList,
-  listShoppingLists,
-} from './shopping-list-order-api';
+import { shoppingQueryKeys } from './shopping-query-keys';
 
 const shoppingListOrderRoot = 'shopping-list-order';
 
-function shoppingListOrderKey(userId: string) {
-  return [shoppingListOrderRoot, userId] as const;
+function shoppingListOrderKey(userId: string, listId: string) {
+  return [shoppingListOrderRoot, userId, listId] as const;
 }
 
-export function useShoppingListOrder(userId: string) {
+export function useShoppingListOrder(userId: string, listId: string) {
   const queryClient = useQueryClient();
-  const queryKey = shoppingListOrderKey(userId);
+  const isListIdValid = isShoppingListId(listId);
+  const queryKey = shoppingListOrderKey(userId, listId);
 
   useEffect(() => {
     queryClient.removeQueries({
@@ -35,13 +34,12 @@ export function useShoppingListOrder(userId: string) {
 
   const orderQuery = useQuery({
     queryKey,
+    enabled: isListIdValid,
     queryFn: async ({ signal }) => {
-      const [summaries, profiles] = await Promise.all([
-        listShoppingLists(signal),
+      const [list, profiles] = await Promise.all([
+        fetchShoppingList(listId, signal),
         fetchStoreProfiles(signal),
       ]);
-      const activeList = summaries[0];
-      const list = activeList === undefined ? null : await getShoppingList(activeList.id, signal);
 
       return { list, profiles };
     },
@@ -50,11 +48,13 @@ export function useShoppingListOrder(userId: string) {
   const mutation = useMutation({
     mutationFn: (input: { readonly listId: string; readonly storeProfileId: string }) =>
       assignShoppingListStoreProfile(input.listId, input.storeProfileId),
-    onSuccess: (list) => {
+    onSuccess: async (list) => {
       queryClient.setQueryData<{
-        readonly list: typeof list | null;
+        readonly list: typeof list;
         readonly profiles: StoreProfilesSnapshot;
       }>(queryKey, (current) => (current ? { ...current, list } : current));
+      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+      await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
     onError: (error: unknown, input) => {
       logger.error('Shopping list store profile could not be saved', error, {
@@ -64,5 +64,5 @@ export function useShoppingListOrder(userId: string) {
     },
   });
 
-  return { orderQuery, mutation };
+  return { orderQuery, mutation, isListIdValid };
 }

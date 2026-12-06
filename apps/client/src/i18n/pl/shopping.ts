@@ -44,6 +44,7 @@ export const plShopping = {
     unexpected: 'Nie udało się zaktualizować produktu. Spróbuj ponownie.',
     suggestionsUnavailable: 'Podpowiedzi są teraz niedostępne. Spróbuj ponownie.',
   },
+  orderBack: 'Wróć do listy',
   orderTitle: 'Zakupy',
   orderDescription: 'Produkty układają się według kolejności sklepu, którą wybierzesz.',
   orderProfile: 'Kolejność sklepu',
