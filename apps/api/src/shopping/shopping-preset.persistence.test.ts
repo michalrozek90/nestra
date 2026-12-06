@@ -308,9 +308,12 @@ describe('shopping preset persistence', { concurrency: false }, () => {
       quantity: 1,
     });
     const usageBeforeSave = await shoppingProductsService.listProducts(ownerId);
-    const milkUsageBeforeSave = usageBeforeSave.find((product) => product.id === milk.id)?.usageCount;
-    const breadUsageBeforeSave = usageBeforeSave.find((product) => product.id === bread.id)
-      ?.usageCount;
+    const milkUsageBeforeSave = usageBeforeSave.find(
+      (product) => product.id === milk.id,
+    )?.usageCount;
+    const breadUsageBeforeSave = usageBeforeSave.find(
+      (product) => product.id === bread.id,
+    )?.usageCount;
 
     const savedPreset = await shoppingPresetsService.createPresetFromList(ownerId, {
       listId: list.id,
@@ -340,10 +343,7 @@ describe('shopping preset persistence', { concurrency: false }, () => {
     );
 
     const usage = await shoppingProductsService.listProducts(ownerId);
-    assert.equal(
-      usage.find((product) => product.id === milk.id)?.usageCount,
-      milkUsageBeforeSave,
-    );
+    assert.equal(usage.find((product) => product.id === milk.id)?.usageCount, milkUsageBeforeSave);
     assert.equal(
       usage.find((product) => product.id === bread.id)?.usageCount,
       breadUsageBeforeSave,
