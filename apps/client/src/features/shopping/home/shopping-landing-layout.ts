@@ -1,8 +1,8 @@
+import { getShoppingProductRowHeightPx } from '../shopping-product-row-model';
+
 export type ShoppingProductListLayout = 'detail' | 'embedded' | 'standalone';
 
-export function shoppingLandingScreenUsesOuterScroll(): true {
-  return true;
-}
+export const EMBEDDED_SHOPPING_LIST_SCROLL_REGRESSION_ITEM_COUNT = 250;
 
 export function shoppingProductListSectionUsesFlexGrowth(
   layout: ShoppingProductListLayout,
@@ -10,19 +10,21 @@ export function shoppingProductListSectionUsesFlexGrowth(
   return layout !== 'embedded';
 }
 
-export function shoppingProductListFlatListScrollProps(layout: ShoppingProductListLayout): {
-  readonly nestedScrollEnabled: boolean;
-  readonly scrollEnabled: boolean;
-} {
-  if (layout === 'embedded') {
-    return {
-      nestedScrollEnabled: true,
-      scrollEnabled: false,
-    };
-  }
+export function shouldVirtualizeShoppingProductList(layout: ShoppingProductListLayout): boolean {
+  return layout !== 'embedded';
+}
 
-  return {
-    nestedScrollEnabled: false,
-    scrollEnabled: true,
-  };
+export function estimatedEmbeddedShoppingListScrollHeightPx(
+  itemCount: number,
+  fontScale: number,
+): number {
+  return itemCount * getShoppingProductRowHeightPx(fontScale);
+}
+
+export function embeddedShoppingListExceedsMobileViewport(
+  itemCount: number,
+  fontScale: number,
+  viewportHeightPx: number,
+): boolean {
+  return estimatedEmbeddedShoppingListScrollHeightPx(itemCount, fontScale) > viewportHeightPx;
 }

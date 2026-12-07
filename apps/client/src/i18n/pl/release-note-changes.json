@@ -21,7 +21,6 @@
   "responsiveDialogs": "Okna dialogowe z działaniami dopasowują się do mniejszych ekranów i nie wychodzą poza ich obszar.",
   "serviceOutageErrors": "Tymczasowa niedostępność usługi wyświetla teraz czytelny komunikat o połączeniu zamiast nieoczekiwanego błędu.",
   "sessionRequestIsolation": "Żądania z poprzedniego logowania nie są już kontynuowane po zmianie sesji.",
-  "shoppingMobileScroll": "Na telefonie znów możesz przewinąć cały ekran Zakupów.",
   "shoppingModule": "Planuj zakupy w Nestrze i wracaj do swoich list, zamiast za każdym razem zaczynać od zera.",
   "signOutRefreshRace": "Wylogowanie teraz w pełni kończy sesję nawet wtedy, gdy odświeżanie tokenu było już w toku.",
   "titleOnlyNotes": "Notatki zawierające wyłącznie tytuł są poprawnie zachowywane.",
