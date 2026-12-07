@@ -30,6 +30,10 @@ import { ShoppingAddProductSection } from './shopping-add-product-panel';
 import { ShoppingListEmptyState } from './shopping-list-empty-state';
 import { ShoppingListModeToggle } from './shopping-list-mode-toggle';
 import { ShoppingProductRow } from './shopping-product-row';
+import {
+  shouldVirtualizeShoppingProductList,
+  shoppingProductListSectionUsesFlexGrowth,
+} from '../home/shopping-landing-layout';
 
 type ShoppingProductNameEdit = {
   readonly listId: string;
@@ -235,9 +239,55 @@ export function ShoppingProductListSection({
     interactionMode === 'shopping'
       ? t('listRowsShoppingDescription')
       : t('listRowsEditDescription');
+  const listUsesFlexGrowth = shoppingProductListSectionUsesFlexGrowth(layout);
+  const virtualizesProductList = shouldVirtualizeShoppingProductList(layout);
+
+  function renderProductRow(item: ShoppingListItem) {
+    return (
+      <ShoppingProductRow
+        decreaseLabel={
+          nextShoppingListQuantity(item.quantity, 'decrement') === null
+            ? t('decreaseUnavailable', { productName: item.name })
+            : t('decreaseQuantity', { productName: item.name })
+        }
+        editLabel={t('editProduct', { productName: item.name })}
+        increaseLabel={
+          nextShoppingListQuantity(item.quantity, 'increment') === null
+            ? t('increaseUnavailable', { productName: item.name })
+            : t('increaseQuantity', { productName: item.name })
+        }
+        interactionMode={interactionMode}
+        isBusy={pendingItemId !== null}
+        item={item}
+        onDecrease={() => {
+          changeQuantity(item, 'decrement');
+        }}
+        onEdit={() => {
+          openEditor(item);
+        }}
+        onIncrease={() => {
+          changeQuantity(item, 'increment');
+        }}
+        onPrimaryAction={() => {
+          if (interactionMode === 'edit') {
+            removeFromList(item);
+            return;
+          }
+
+          completePurchase(item);
+        }}
+        primaryActionLabel={
+          interactionMode === 'edit'
+            ? t('removeProduct', { productName: item.name })
+            : t('purchaseProduct', { productName: item.name })
+        }
+        quantityLabel={t('quantityLabel', { quantity: item.quantity })}
+      />
+    );
+  }
 
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, listUsesFlexGrowth ? styles.sectionFlex : null]}>
       {layout === 'standalone' ? (
         <Header
           description={activeList === null ? t('description') : listDescription}
@@ -305,54 +355,22 @@ export function ShoppingProductListSection({
           </View>
         ) : null
       ) : showActiveListRows && visibleItems.length > 0 ? (
-        <FlatList
-          data={visibleItems}
-          getItemLayout={(data, index) => getShoppingProductRowItemLayout(fontScale, data, index)}
-          keyExtractor={(item) => item.id}
-          keyboardShouldPersistTaps="handled"
-          renderItem={({ item }) => (
-            <ShoppingProductRow
-              interactionMode={interactionMode}
-              decreaseLabel={
-                nextShoppingListQuantity(item.quantity, 'decrement') === null
-                  ? t('decreaseUnavailable', { productName: item.name })
-                  : t('decreaseQuantity', { productName: item.name })
-              }
-              editLabel={t('editProduct', { productName: item.name })}
-              increaseLabel={
-                nextShoppingListQuantity(item.quantity, 'increment') === null
-                  ? t('increaseUnavailable', { productName: item.name })
-                  : t('increaseQuantity', { productName: item.name })
-              }
-              isBusy={pendingItemId !== null}
-              item={item}
-              onDecrease={() => {
-                changeQuantity(item, 'decrement');
-              }}
-              onEdit={() => {
-                openEditor(item);
-              }}
-              onIncrease={() => {
-                changeQuantity(item, 'increment');
-              }}
-              onPrimaryAction={() => {
-                if (interactionMode === 'edit') {
-                  removeFromList(item);
-                  return;
-                }
-
-                completePurchase(item);
-              }}
-              primaryActionLabel={
-                interactionMode === 'edit'
-                  ? t('removeProduct', { productName: item.name })
-                  : t('purchaseProduct', { productName: item.name })
-              }
-              quantityLabel={t('quantityLabel', { quantity: item.quantity })}
-            />
-          )}
-          style={styles.list}
-        />
+        virtualizesProductList ? (
+          <FlatList
+            data={visibleItems}
+            getItemLayout={(data, index) => getShoppingProductRowItemLayout(fontScale, data, index)}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => renderProductRow(item)}
+            style={[styles.list, listUsesFlexGrowth ? styles.listFlex : null]}
+          />
+        ) : (
+          <View style={styles.embeddedList}>
+            {visibleItems.map((item) => (
+              <View key={item.id}>{renderProductRow(item)}</View>
+            ))}
+          </View>
+        )
       ) : null}
       {interactionMode === 'edit' &&
       listQuery.data &&
@@ -429,6 +447,9 @@ function getVisibleErrorMessage(input: {
 }
 
 const styles = StyleSheet.create({
+  embeddedList: {
+    width: '100%',
+  },
   emptyListContent: {
     gap: spacing.xl,
   },
@@ -436,14 +457,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   list: {
-    flex: 1,
     width: '100%',
+  },
+  listFlex: {
+    flex: 1,
   },
   screenContent: {
     flex: 1,
   },
   section: {
-    flex: 1,
     gap: spacing.md,
+  },
+  sectionFlex: {
+    flex: 1,
   },
 });
