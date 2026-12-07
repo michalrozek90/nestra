@@ -18,7 +18,6 @@ export const plShopping = {
   emptyListEnterEditMode: 'Przygotuj tę listę',
   addProductToList: 'Dodaj produkt',
   removeProduct: 'Usuń z listy: {{productName}}',
-  addingToList: 'Dodawanie do listy {{listName}}',
   defaultListName: 'Lista zakupów',
   addProductLabel: 'Nazwa produktu',
   addProductPlaceholder: 'Na przykład jajka',

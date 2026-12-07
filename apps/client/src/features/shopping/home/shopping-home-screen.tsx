@@ -20,6 +20,7 @@ import {
   type ShoppingPresetDialogMode,
 } from '../presets/shopping-preset-name-dialog';
 import { useShoppingPresetHomeMutations } from '../presets/use-shopping-preset-queries';
+import { useResolvedActiveShoppingList } from '../active-shopping-list';
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import type { ShoppingHome } from './shopping-home-api';
 import { ShoppingListNameDialog, type ShoppingListDialogMode } from './shopping-list-name-dialog';
@@ -49,6 +50,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
   const params = useLocalSearchParams<{ view?: string | string[] }>();
   const selectedView = resolveShoppingHomeView(params.view);
   const { homeQuery, pendingRemovals, mutation, runCommand, deleteList } = useShoppingHome(userId);
+  const { selectedList, selectList } = useResolvedActiveShoppingList();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ShoppingListDialogMode | null>(null);
   const lists = visibleShoppingLists(homeQuery.data?.lists ?? [], pendingRemovals);
@@ -109,18 +111,25 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
             lists.map((list) => (
               <View key={list.id} style={styles.row}>
                 <Pressable
-                  accessibilityLabel={t('openList', { name: list.name })}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } })
+                  accessibilityLabel={
+                    list.id === selectedList?.id
+                      ? t('openActiveList', { name: list.name })
+                      : t('openList', { name: list.name })
                   }
+                  accessibilityRole="button"
+                  onPress={() => {
+                    selectList(list.id);
+                    router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
+                  }}
                   style={styles.rowBody}
                 >
                   <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
                     {list.name}
                   </Text>
                   <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                    {t('itemCount', { count: list.itemCount })}
+                    {list.id === selectedList?.id
+                      ? `${t('activeList')} · ${t('itemCount', { count: list.itemCount })}`
+                      : t('itemCount', { count: list.itemCount })}
                   </Text>
                 </Pressable>
                 <Menu
@@ -177,6 +186,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
                 return;
               }
 
+              selectList(list.id);
               setDialog(null);
               if (command.kind === 'create' || command.kind === 'createFromPreset') {
                 router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
@@ -197,6 +207,7 @@ function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly
   const { width } = useWindowDimensions();
   const isCompact = getResponsiveLayout(width) === 'compact';
   const { pendingRemovals } = useShoppingUndo();
+  const { selectList } = useResolvedActiveShoppingList();
   const { savePresetMutation, renamePresetMutation, deletePreset } =
     useShoppingPresetHomeMutations(userId);
   const createListFromPresetMutation = useCreateShoppingListFromPreset(userId);
@@ -334,6 +345,7 @@ function PresetSection({ home, userId }: { readonly home: ShoppingHome; readonly
             void createListFromPresetMutation
               .mutateAsync({ presetId: command.presetId, name: command.name })
               .then((list) => {
+                selectList(list.id);
                 setListDialog(null);
                 router.push({ pathname: '/shopping/[listId]', params: { listId: list.id } });
               })

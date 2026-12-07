@@ -1,11 +1,14 @@
 import { Stack } from 'expo-router';
 
+import { ActiveShoppingListProvider } from '@/features/shopping/active-shopping-list';
 import { ShoppingUndoProvider } from '@/features/shopping/undo/shopping-undo-provider';
 
 export default function ShoppingLayout() {
   return (
     <ShoppingUndoProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <ActiveShoppingListProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </ActiveShoppingListProvider>
     </ShoppingUndoProvider>
   );
 }

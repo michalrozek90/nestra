@@ -1,10 +1,11 @@
-import type { ShoppingList } from '@nestra/contracts';
+import type { ShoppingList, ShoppingListSummaryList } from '@nestra/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useAuth } from '@/infrastructure/auth/auth-provider';
 import { logger } from '@/infrastructure/logging/logger';
 import type { ShoppingProductAddPlan } from '../plan-shopping-product-add';
+import { rememberShoppingListSummary } from '../shopping-list-summary';
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
   addShoppingListItem,
@@ -66,11 +67,14 @@ export function useAddShoppingListItemMutation() {
       await commitPendingRemovals();
       return addShoppingProduct(plan);
     },
-    onSuccess: async () => {
+    onSuccess: async (list) => {
       if (userId === null) {
         return;
       }
 
+      queryClient.setQueryData<ShoppingListSummaryList>(shoppingQueryKeys.lists(userId), (lists) =>
+        rememberShoppingListSummary(lists, list),
+      );
       await queryClient.invalidateQueries({ queryKey: shoppingQueryKeys.account(userId) });
     },
     onError: async (error: unknown, plan) => {

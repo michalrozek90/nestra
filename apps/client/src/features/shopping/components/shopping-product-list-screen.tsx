@@ -13,11 +13,10 @@ import { useNestraTheme } from '@/theme/themes';
 import {
   useShoppingListQuery,
   useShoppingListItemRowActions,
-  useShoppingListSummariesQuery,
   useUpdateShoppingListItemMutation,
 } from '../api/use-shopping-list-queries';
+import { useResolvedActiveShoppingList } from '../active-shopping-list';
 import { visibleShoppingListItems } from '../home/shopping-home-state';
-import { selectActiveShoppingList } from '../select-active-shopping-list';
 import { getShoppingListErrorTranslationKey } from '../shopping-list-error';
 import {
   buildShoppingListQuantityUpdate,
@@ -55,22 +54,20 @@ export function ShoppingProductListSection({
   fixedListId,
   interactionMode: interactionModeProp,
   onInteractionModeChange,
+  showsListIdentity = true,
 }: {
   readonly layout: 'detail' | 'embedded' | 'standalone';
   readonly fixedListId?: string;
   readonly interactionMode?: ShoppingListInteractionMode;
   readonly onInteractionModeChange?: (mode: ShoppingListInteractionMode) => void;
+  readonly showsListIdentity?: boolean;
 }) {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
   const { fontScale } = useWindowDimensions();
   const usesFixedList = fixedListId !== undefined;
-  const summariesQuery = useShoppingListSummariesQuery();
-  const activeList = usesFixedList
-    ? null
-    : summariesQuery.data === undefined
-      ? null
-      : selectActiveShoppingList(summariesQuery.data);
+  const { listsQuery: summariesQuery, selectedList } = useResolvedActiveShoppingList();
+  const activeList = usesFixedList ? null : selectedList;
   const resolvedListId = fixedListId ?? activeList?.id ?? null;
   const listQuery = useShoppingListQuery(resolvedListId);
   const updateMutation = useUpdateShoppingListItemMutation();
@@ -238,7 +235,7 @@ export function ShoppingProductListSection({
           description={activeList === null ? t('description') : listDescription}
           title={t('title')}
         />
-      ) : layout === 'embedded' && activeList !== null ? (
+      ) : layout === 'embedded' && showsListIdentity && activeList !== null ? (
         <Header description={listDescription} title={activeList.name} />
       ) : null}
       {showModeToggle ? (

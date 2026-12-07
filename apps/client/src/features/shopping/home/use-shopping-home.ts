@@ -1,9 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ShoppingList, ShoppingListSummaryList } from '@nestra/contracts';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { logger } from '@/infrastructure/logging/logger';
 
 import { isShoppingQueryForOtherAccount, shoppingQueryKeys } from '../api/shopping-query-keys';
+import { rememberShoppingListSummary } from '../shopping-list-summary';
 import { useShoppingUndo } from '../undo/shopping-undo-provider';
 import {
   deleteShoppingList,
@@ -15,6 +17,16 @@ import {
   type ShoppingListCommand,
 } from './shopping-home-api';
 import { isShoppingListId } from './shopping-home-state';
+
+function rememberSavedShoppingList(queryClient: QueryClient, userId: string, list: ShoppingList) {
+  queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+  queryClient.setQueryData<ShoppingListSummaryList>(shoppingQueryKeys.lists(userId), (lists) =>
+    rememberShoppingListSummary(lists, list),
+  );
+  queryClient.setQueryData<ShoppingHome>(shoppingQueryKeys.home(userId), (home) =>
+    home ? { ...home, lists: rememberShoppingListSummary(home.lists, list) } : home,
+  );
+}
 
 export function useShoppingHome(userId: string) {
   const actions = useShoppingListActions(userId);
@@ -47,7 +59,7 @@ function useShoppingListActions(userId: string) {
     mutationFn: saveShoppingList,
     networkMode: 'always',
     onSuccess: (list) => {
-      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+      rememberSavedShoppingList(queryClient, userId, list);
     },
     onError: (error, command) => {
       logger.error('Shopping list could not be saved', error, { operation: command.kind });
@@ -117,7 +129,7 @@ export function useCreateShoppingListFromPreset(userId: string) {
       });
     },
     onSuccess: (list) => {
-      queryClient.setQueryData(shoppingQueryKeys.list(userId, list.id), list);
+      rememberSavedShoppingList(queryClient, userId, list);
     },
     onError: (error: unknown, input) => {
       logger.error('Shopping list could not be started from a preset', error, {
