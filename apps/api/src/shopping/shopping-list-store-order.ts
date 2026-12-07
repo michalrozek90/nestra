@@ -1,4 +1,7 @@
-import { sortShoppingCategoryIdsForDisplay } from '@nestra/contracts';
+import {
+  ensureShoppingOtherCategoryLast,
+  sortShoppingCategoryIdsForDisplay,
+} from '@nestra/contracts';
 import { In, IsNull, type EntityManager } from 'typeorm';
 
 import { ShoppingCategoryEntity } from './entities/shopping-category.entity';
@@ -250,7 +253,10 @@ function appendMissingCategories(
 ): readonly string[] {
   const seen = new Set(categoryIds);
 
-  return [...categoryIds, ...defaultCategoryIds.filter((categoryId) => !seen.has(categoryId))];
+  return ensureShoppingOtherCategoryLast([
+    ...categoryIds,
+    ...defaultCategoryIds.filter((categoryId) => !seen.has(categoryId)),
+  ]);
 }
 
 async function listDefaultCategoryIds(

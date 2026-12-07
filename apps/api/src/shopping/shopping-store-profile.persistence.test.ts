@@ -223,6 +223,48 @@ describe('shopping store profile persistence', { concurrency: false }, () => {
     );
   });
 
+  it('appends custom categories before Other and normalizes stale profile order on read', async (testContext) => {
+    if (
+      dataSource === undefined ||
+      shoppingCategoriesService === undefined ||
+      shoppingStoreProfilesService === undefined
+    ) {
+      testContext.skip('Postgres is unavailable for persistence tests');
+      return;
+    }
+
+    const ownerId = randomUUID();
+    await insertUser(dataSource, ownerId);
+    const customCategory = await shoppingCategoriesService.createCategory(ownerId, 'Deli');
+    const profile = await shoppingStoreProfilesService.createProfile(ownerId, 'Corner shop');
+    const reloadedProfile = await shoppingStoreProfilesService.getProfile(ownerId, profile.id);
+    assert.equal(reloadedProfile.categoryIds.at(-1), SHOPPING_OTHER_CATEGORY_ID);
+    assert.equal(reloadedProfile.categoryIds.at(-2), customCategory.id);
+
+    const entryRepository = dataSource.getRepository(ShoppingStoreProfileCategoryEntity);
+    const staleOrder = [
+      SHOPPING_OTHER_CATEGORY_ID,
+      ...reloadedProfile.categoryIds.filter(
+        (categoryId) => categoryId !== SHOPPING_OTHER_CATEGORY_ID,
+      ),
+    ];
+    await entryRepository.delete({ profileId: profile.id });
+    await entryRepository.save(
+      staleOrder.map((categoryId, position) =>
+        entryRepository.create({
+          profileId: profile.id,
+          categoryId,
+          position,
+        }),
+      ),
+    );
+
+    const normalizedOnRead = await shoppingStoreProfilesService.getProfile(ownerId, profile.id);
+    assert.equal(normalizedOnRead.categoryIds.at(-1), SHOPPING_OTHER_CATEGORY_ID);
+    assert.equal(normalizedOnRead.categoryIds.includes(customCategory.id), true);
+    assert.notEqual(normalizedOnRead.categoryIds[0], SHOPPING_OTHER_CATEGORY_ID);
+  });
+
   it('records only an explicit profile selection and clears it on delete', async (testContext) => {
     if (
       dataSource === undefined ||

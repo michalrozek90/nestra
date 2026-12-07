@@ -41,7 +41,10 @@ export async function appendCategoryToOwnedStoreProfiles(
       INSERT INTO shopping_store_profile_categories (profile_id, category_id, position)
       SELECT profile.id,
              $2,
-             COALESCE(other_entry.position, COALESCE(max_entry.max_position, -1) + 1)
+             CASE
+               WHEN other_entry.category_id IS NOT NULL THEN other_entry.position - 1
+               ELSE COALESCE(max_entry.max_position, -1) + 1
+             END
       FROM shopping_store_profiles AS profile
       LEFT JOIN shopping_store_profile_categories AS other_entry
         ON other_entry.profile_id = profile.id

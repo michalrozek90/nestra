@@ -15,12 +15,7 @@ describe('store category order', () => {
     ]);
     expect(moveStoreCategory(categoryIds, 3, 1)).toBe(categoryIds);
     expect(moveStoreCategory(categoryIds, 0, -1)).toBe(categoryIds);
-    expect(moveStoreCategory(categoryIds, 1, 4)).toEqual([
-      'produce',
-      'bakery',
-      'dairy',
-      SHOPPING_OTHER_CATEGORY_ID,
-    ]);
+    expect(moveStoreCategory(categoryIds, 1, 4)).toBe(categoryIds);
   });
 
   it('uses the measured centers when rows have different heights', () => {

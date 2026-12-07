@@ -353,7 +353,9 @@ export class ShoppingStoreProfilesService {
     return profiles.map((profile) => ({
       id: profile.id,
       name: profile.name,
-      categoryIds: categoryIdsByProfileId.get(profile.id) ?? [],
+      categoryIds: [
+        ...ensureShoppingOtherCategoryLast(categoryIdsByProfileId.get(profile.id) ?? []),
+      ],
       createdAt: toIsoDateTimeString(profile.createdAt),
       updatedAt: toIsoDateTimeString(profile.updatedAt),
     }));
