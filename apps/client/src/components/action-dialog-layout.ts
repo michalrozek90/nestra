@@ -7,6 +7,9 @@ export const actionDialogLayout = {
     compact: spacing.lg,
     regular: spacing.xl,
   },
+  // The shell stays mounted while Paper's modal returns null. box-none keeps
+  // that full-screen view from capturing touches meant for the screen below.
+  overlayPointerEvents: 'box-none',
   sideBySideActions: {
     flexDirection: 'row',
     flexWrap: 'nowrap',
@@ -59,16 +62,36 @@ export function getActionDialogMeasurements({
   };
 }
 
-export function getActionDialogKeyboardBehavior(
-  platform: string,
-): 'height' | 'padding' | undefined {
-  if (platform === 'android') {
-    return 'height';
-  }
+type ActionDialogKeyboardAvoidanceInput = {
+  readonly keyboardHeightPx: number;
+  readonly platform: string;
+  readonly safeAreaBottomPx: number;
+};
 
-  if (platform === 'ios') {
-    return 'padding';
-  }
+export type ActionDialogKeyboardAvoidance = {
+  readonly behavior: 'height' | undefined;
+  readonly keyboardOverlapPx: number;
+  readonly bottomInsetPx: number;
+  readonly bottomMarginPx: number;
+};
 
-  return undefined;
+// Paper centers the dialog in an absolutely positioned modal. iOS
+// KeyboardAvoidingView `padding` does not move that modal, so the dialog
+// itself takes a bottom margin and a shorter max height. Android `height`
+// shrinks the avoiding view, which the absolute modal does follow.
+export function getActionDialogKeyboardAvoidance({
+  keyboardHeightPx,
+  platform,
+  safeAreaBottomPx,
+}: ActionDialogKeyboardAvoidanceInput): ActionDialogKeyboardAvoidance {
+  const behavior = platform === 'android' ? 'height' : undefined;
+  const keyboardOverlapPx =
+    platform === 'ios' ? Math.max(0, keyboardHeightPx - safeAreaBottomPx) : 0;
+
+  return {
+    behavior,
+    keyboardOverlapPx,
+    bottomInsetPx: safeAreaBottomPx + keyboardOverlapPx,
+    bottomMarginPx: actionDialogLayout.verticalMarginPx + keyboardOverlapPx,
+  };
 }
