@@ -147,6 +147,7 @@ export function CatalogDialog({
 
   return (
     <ActionDialog
+      actionLayout="side-by-side"
       description={description}
       descriptionAccessory={
         <>
@@ -198,12 +199,14 @@ export function CatalogDialog({
       visible
     >
       <Button
+        isCompact
         isDisabled={isSaving}
         label={t('shoppingCatalog.cancel')}
         onPress={onClose}
         variant="secondary"
       />
       <Button
+        isCompact
         isDisabled={!canSubmit}
         isLoading={isSaving}
         label={

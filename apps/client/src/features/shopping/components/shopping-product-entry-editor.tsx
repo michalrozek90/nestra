@@ -43,6 +43,7 @@ export function ShoppingProductEntryEditor({
 
   return (
     <ActionDialog
+      actionLayout="side-by-side"
       description={description}
       descriptionAccessory={
         <TextInput
@@ -64,8 +65,15 @@ export function ShoppingProductEntryEditor({
       title={title}
       visible={visible}
     >
-      <Button isDisabled={isSaving} label={cancelLabel} onPress={onDismiss} variant="secondary" />
       <Button
+        isCompact
+        isDisabled={isSaving}
+        label={cancelLabel}
+        onPress={onDismiss}
+        variant="secondary"
+      />
+      <Button
+        isCompact
         isDisabled={entryUpdate === null}
         isLoading={isSaving}
         label={saveLabel}

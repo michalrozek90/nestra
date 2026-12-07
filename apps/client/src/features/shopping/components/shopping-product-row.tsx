@@ -19,8 +19,8 @@ import {
 } from '../shopping-product-row-model';
 import type { ShoppingListInteractionMode } from '../shopping-list-interaction-mode';
 import {
-  shouldCaptureShoppingPurchaseSwipe,
-  shouldPurchaseFromSwipe,
+  shouldCaptureShoppingListItemRemoveSwipe,
+  shouldRemoveShoppingListItemFromSwipe,
 } from '../shopping-product-swipe';
 
 type ShoppingProductRowProps = {
@@ -30,12 +30,12 @@ type ShoppingProductRowProps = {
   readonly decreaseLabel: string;
   readonly increaseLabel: string;
   readonly editLabel: string;
-  readonly primaryActionLabel: string;
   readonly quantityLabel: string;
+  readonly removeLabel: string;
   readonly onDecrease: () => void;
   readonly onIncrease: () => void;
   readonly onEdit: () => void;
-  readonly onPrimaryAction: () => void;
+  readonly onRemove: () => void;
 };
 
 export function ShoppingProductRow({
@@ -45,45 +45,62 @@ export function ShoppingProductRow({
   decreaseLabel,
   increaseLabel,
   editLabel,
-  primaryActionLabel,
   quantityLabel,
+  removeLabel,
   onDecrease,
   onIncrease,
   onEdit,
-  onPrimaryAction,
+  onRemove,
 }: ShoppingProductRowProps) {
   const theme = useNestraTheme();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width: windowWidthPx } = useWindowDimensions();
   const translateXPx = useRef(new Animated.Value(0)).current;
   const isBusyRef = useRef(isBusy);
-  const onPrimaryActionRef = useRef(onPrimaryAction);
+  const onRemoveRef = useRef(onRemove);
   const isEditMode = interactionMode === 'edit';
   isBusyRef.current = isBusy;
-  onPrimaryActionRef.current = onPrimaryAction;
+  onRemoveRef.current = onRemove;
+
+  function resetSwipePosition() {
+    Animated.spring(translateXPx, {
+      toValue: 0,
+      useNativeDriver: true,
+    }).start();
+  }
+
+  function completeSwipeRemoval() {
+    Animated.timing(translateXPx, {
+      duration: 220,
+      toValue: windowWidthPx,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) {
+        translateXPx.setValue(0);
+        return;
+      }
+
+      onRemoveRef.current();
+    });
+  }
+
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_event, gestureState) =>
-        !isBusyRef.current && shouldCaptureShoppingPurchaseSwipe(gestureState.dx, gestureState.dy),
+        !isBusyRef.current &&
+        shouldCaptureShoppingListItemRemoveSwipe(gestureState.dx, gestureState.dy),
       onPanResponderMove: (_event, gestureState) => {
         translateXPx.setValue(Math.max(0, gestureState.dx));
       },
       onPanResponderRelease: (_event, gestureState) => {
-        if (shouldPurchaseFromSwipe(gestureState.dx)) {
-          translateXPx.setValue(0);
-          onPrimaryActionRef.current();
+        if (shouldRemoveShoppingListItemFromSwipe(gestureState.dx)) {
+          completeSwipeRemoval();
           return;
         }
 
-        Animated.spring(translateXPx, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
+        resetSwipePosition();
       },
       onPanResponderTerminate: () => {
-        Animated.spring(translateXPx, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
+        resetSwipePosition();
       },
     }),
   ).current;
@@ -96,23 +113,11 @@ export function ShoppingProductRow({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[
-          styles.swipeAction,
-          {
-            backgroundColor: isEditMode
-              ? theme.colors.errorContainer
-              : theme.colors.primaryContainer,
-          },
-        ]}
+        style={[styles.swipeAction, { backgroundColor: theme.colors.errorContainer }]}
       >
-        <Ionicons
-          color={isEditMode ? theme.colors.onErrorContainer : theme.colors.onPrimaryContainer}
-          name={isEditMode ? 'trash-outline' : 'checkmark'}
-          size={28}
-        />
+        <Ionicons color={theme.colors.error} name="trash-outline" size={28} />
       </View>
       <Animated.View
-        {...panResponder.panHandlers}
         style={[
           styles.row,
           {
@@ -123,75 +128,78 @@ export function ShoppingProductRow({
           },
         ]}
       >
-        {isEditMode ? (
-          <Pressable
-            accessibilityLabel={editLabel}
-            accessibilityRole="button"
-            disabled={isBusy}
-            onPress={onEdit}
-            style={styles.nameButton}
-          >
-            <Text
-              adjustsFontSizeToFit={false}
-              ellipsizeMode="tail"
-              numberOfLines={1}
-              style={[styles.name, { color: theme.colors.onSurface }]}
+        <View style={styles.swipeContent} {...panResponder.panHandlers}>
+          {isEditMode ? (
+            <Pressable
+              accessibilityLabel={editLabel}
+              accessibilityRole="button"
+              disabled={isBusy}
+              onPress={onEdit}
+              style={styles.nameButton}
             >
-              {item.name}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.nameButton}>
-            <Text
-              adjustsFontSizeToFit={false}
-              ellipsizeMode="tail"
-              numberOfLines={1}
-              style={[styles.name, { color: theme.colors.onSurface }]}
-            >
-              {item.name}
-            </Text>
-          </View>
-        )}
-        {isEditMode ? (
-          <>
-            <IconButton
-              accessibilityLabel={decreaseLabel}
-              disabled={isBusy || !canDecrement}
-              icon="minus"
-              onPress={onDecrease}
-              size={22}
-              style={styles.quantityButton}
-            />
+              <Text
+                adjustsFontSizeToFit={false}
+                ellipsizeMode="tail"
+                numberOfLines={1}
+                style={[styles.name, { color: theme.colors.onSurface }]}
+              >
+                {item.name}
+              </Text>
+            </Pressable>
+          ) : (
+            <View accessibilityRole="text" style={styles.nameButton}>
+              <Text
+                adjustsFontSizeToFit={false}
+                ellipsizeMode="tail"
+                numberOfLines={1}
+                style={[styles.name, { color: theme.colors.onSurface }]}
+              >
+                {item.name}
+              </Text>
+            </View>
+          )}
+          {isEditMode ? (
+            <>
+              <IconButton
+                accessibilityLabel={decreaseLabel}
+                disabled={isBusy || !canDecrement}
+                icon="minus"
+                onPress={onDecrease}
+                size={22}
+                style={styles.quantityButton}
+              />
+              <Text
+                accessibilityLabel={quantityLabel}
+                adjustsFontSizeToFit={false}
+                style={[styles.quantity, { color: theme.colors.onSurface }]}
+              >
+                {item.quantity}
+              </Text>
+              <IconButton
+                accessibilityLabel={increaseLabel}
+                disabled={isBusy || !canIncrement}
+                icon="plus"
+                onPress={onIncrease}
+                size={22}
+                style={styles.quantityButton}
+              />
+            </>
+          ) : (
             <Text
               accessibilityLabel={quantityLabel}
               adjustsFontSizeToFit={false}
-              style={[styles.quantity, { color: theme.colors.onSurface }]}
+              style={[styles.quantity, styles.shoppingQuantity, { color: theme.colors.onSurface }]}
             >
               {item.quantity}
             </Text>
-            <IconButton
-              accessibilityLabel={increaseLabel}
-              disabled={isBusy || !canIncrement}
-              icon="plus"
-              onPress={onIncrease}
-              size={22}
-              style={styles.quantityButton}
-            />
-          </>
-        ) : (
-          <Text
-            accessibilityLabel={quantityLabel}
-            adjustsFontSizeToFit={false}
-            style={[styles.quantity, styles.shoppingQuantity, { color: theme.colors.onSurface }]}
-          >
-            {item.quantity}
-          </Text>
-        )}
+          )}
+        </View>
         <IconButton
-          accessibilityLabel={primaryActionLabel}
+          accessibilityLabel={removeLabel}
           disabled={isBusy}
-          icon={isEditMode ? 'delete-outline' : 'check'}
-          onPress={onPrimaryAction}
+          icon="delete-outline"
+          iconColor={theme.colors.error}
+          onPress={onRemove}
           size={22}
           style={styles.quantityButton}
         />
@@ -204,7 +212,6 @@ const styles = StyleSheet.create({
   name: {
     ...typography.body,
   },
-  // minWidth 0 lets the single-line name ellipsize inside the row instead of forcing it wider.
   nameButton: {
     alignSelf: 'stretch',
     flex: 1,
@@ -247,5 +254,11 @@ const styles = StyleSheet.create({
   },
   swipeContainer: {
     overflow: 'hidden',
+  },
+  swipeContent: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    minWidth: 0,
   },
 });

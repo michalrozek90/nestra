@@ -6,16 +6,17 @@ import { IconButton, Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
-import { SettingsRadioGroup } from '@/components/settings-radio-group';
 import { getResponsiveLayout } from '@/theme/breakpoints';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
 import { getOrderedCategories } from './category-order';
+import { nextOpenedProfileIdAfterDialog } from './opened-profile-after-dialog';
 import { StoreCategoryOrder } from './store-category-order';
+import { StoreProfileListRow } from './store-profile-list-row';
 import { StoreProfileDialog, type StoreProfileDialogMode } from './store-profile-dialog';
 import type { StoreProfileCommand } from './store-profiles-api';
 import { useStoreProfiles } from './use-store-profiles';
@@ -55,16 +56,21 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
   }
 
   async function submitDialog(command: StoreProfileCommand) {
+    const visibleOpenedProfileId = openedProfile?.id;
     const change = await runCommand(command);
     if (!change) {
       return;
     }
 
-    if (change.kind === 'saved') {
-      setOpenedProfileId(change.profile.id);
-    } else if (change.kind === 'deleted') {
-      setOpenedProfileId(null);
-    }
+    setOpenedProfileId((openedProfileId) =>
+      nextOpenedProfileIdAfterDialog({
+        changeKind: change.kind,
+        changedProfileId: change.kind === 'saved' ? change.profile.id : change.profileId,
+        commandKind: command.kind,
+        openedProfileId,
+        visibleOpenedProfileId,
+      }),
+    );
     setDialog(null);
   }
 
@@ -87,7 +93,9 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
           <Header title={t('storeProfiles.title')} />
         </View>
       </View>
-      {profilesQuery.isPending ? <Loader accessibilityLabel={t('storeProfiles.loading')} /> : null}
+      {profilesQuery.isPending ? (
+        <PageLoader accessibilityLabel={t('storeProfiles.loading')} />
+      ) : null}
       {profilesQuery.isError ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
@@ -114,66 +122,65 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
                 onPress={() => openDialog({ kind: 'create' })}
               />
             </View>
-            {openedProfile ? (
-              <SettingsRadioGroup
+            {profiles.length === 0 ? <Text>{t('storeProfiles.empty')}</Text> : null}
+            {profiles.length > 0 ? (
+              <View
                 accessibilityLabel={t('storeProfiles.profiles')}
-                isDisabled={isBusy}
-                onValueChange={(profileId) => {
-                  mutation.reset();
-                  setOpenedProfileId(profileId);
-                }}
-                options={profiles.map(({ id, name }) => ({
-                  value: id,
-                  title: name,
-                  description:
-                    id === defaultProfileId ? t('storeProfiles.defaultProfile') : undefined,
-                }))}
-                selectedHint={t('storeProfiles.openedProfile')}
-                value={openedProfile.id}
-              />
-            ) : (
-              <Text>{t('storeProfiles.empty')}</Text>
-            )}
+                accessibilityRole="radiogroup"
+                style={styles.profileList}
+              >
+                {profiles.map((profile) => (
+                  <StoreProfileListRow
+                    defaultDescription={
+                      profile.id === defaultProfileId
+                        ? t('storeProfiles.defaultProfile')
+                        : undefined
+                    }
+                    deleteLabel={t('storeProfiles.delete')}
+                    isDisabled={isBusy}
+                    isSelected={profile.id === openedProfile?.id}
+                    key={profile.id}
+                    name={profile.name}
+                    onDelete={() =>
+                      openDialog({
+                        kind: 'delete',
+                        profileId: profile.id,
+                        name: profile.name,
+                      })
+                    }
+                    onRename={() =>
+                      openDialog({
+                        kind: 'rename',
+                        profileId: profile.id,
+                        name: profile.name,
+                      })
+                    }
+                    onSelect={() => {
+                      mutation.reset();
+                      setOpenedProfileId(profile.id);
+                    }}
+                    openedProfileHint={t('storeProfiles.openedProfile')}
+                    renameLabel={t('storeProfiles.rename')}
+                  />
+                ))}
+              </View>
+            ) : null}
           </View>
           {openedProfile && ordered ? (
             <View style={[styles.section, !isCompact && styles.editorColumn]}>
               <SectionHeader
                 title={t('storeProfiles.categoryOrder', { name: openedProfile.name })}
               />
-              <View style={styles.actions}>
-                {openedProfile.id !== defaultProfileId ? (
+              {openedProfile.id !== defaultProfileId ? (
+                <View style={styles.actions}>
                   <Button
                     isDisabled={isBusy}
                     label={t('storeProfiles.makeDefault')}
                     onPress={() => void runCommand({ kind: 'select', profileId: openedProfile.id })}
                     variant="secondary"
                   />
-                ) : null}
-                <Button
-                  isDisabled={isBusy}
-                  label={t('storeProfiles.rename')}
-                  onPress={() =>
-                    openDialog({
-                      kind: 'rename',
-                      profileId: openedProfile.id,
-                      name: openedProfile.name,
-                    })
-                  }
-                  variant="secondary"
-                />
-                <Button
-                  isDisabled={isBusy}
-                  label={t('storeProfiles.delete')}
-                  onPress={() =>
-                    openDialog({
-                      kind: 'delete',
-                      profileId: openedProfile.id,
-                      name: openedProfile.name,
-                    })
-                  }
-                  variant="destructive"
-                />
-              </View>
+                </View>
+              ) : null}
               {!ordered.isComplete ? (
                 <View style={styles.section}>
                   <Text accessibilityRole="alert">{t('storeProfiles.refreshOrder')}</Text>
@@ -230,6 +237,7 @@ const styles = StyleSheet.create({
   desktopColumns: { alignItems: 'flex-start', flexDirection: 'row' },
   editorColumn: { flex: 1, minWidth: 0 },
   profileColumn: { width: '33%' },
+  profileList: { gap: spacing.md },
   section: { gap: spacing.md },
   title: { flex: 1 },
   topBar: { alignItems: 'center', flexDirection: 'row', marginHorizontal: -spacing.sm },

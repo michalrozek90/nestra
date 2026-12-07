@@ -22,6 +22,7 @@
   "serviceOutageErrors": "Tymczasowa niedostępność usługi wyświetla teraz czytelny komunikat o połączeniu zamiast nieoczekiwanego błędu.",
   "sessionRequestIsolation": "Żądania z poprzedniego logowania nie są już kontynuowane po zmianie sesji.",
   "shoppingModule": "Planuj zakupy w Nestrze i wracaj do swoich list, zamiast za każdym razem zaczynać od zera.",
+  "shoppingOtherCategoryLast": "Kategoria Inne w zakupach zawsze jest na końcu list kategorii.",
   "signOutRefreshRace": "Wylogowanie teraz w pełni kończy sesję nawet wtedy, gdy odświeżanie tokenu było już w toku.",
   "titleOnlyNotes": "Notatki zawierające wyłącznie tytuł są poprawnie zachowywane.",
   "updatePromptCoordination": "Monity aktualizacji na desktopie czekają, aż zamkniesz Co nowego, a sprawdzanie aktualizacji w O aplikacji działa także zaraz po zakończeniu sprawdzania w tle.",

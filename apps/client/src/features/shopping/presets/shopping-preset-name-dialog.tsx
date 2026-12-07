@@ -61,6 +61,7 @@ export function ShoppingPresetNameDialog({
 
   return (
     <ActionDialog
+      actionLayout="side-by-side"
       description={t('nameDescription')}
       descriptionAccessory={
         <>
@@ -94,8 +95,15 @@ export function ShoppingPresetNameDialog({
       }
       visible
     >
-      <Button isDisabled={isSaving} label={t('cancel')} onPress={onClose} variant="secondary" />
       <Button
+        isCompact
+        isDisabled={isSaving}
+        label={t('cancel')}
+        onPress={onClose}
+        variant="secondary"
+      />
+      <Button
+        isCompact
         isDisabled={isSaving || parsedName === null}
         isLoading={isSaving}
         label={t('save')}

@@ -6,7 +6,7 @@ import { IconButton, Menu, Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { spacing } from '@/theme/tokens';
@@ -50,7 +50,7 @@ export function ShoppingLibraryScreen({ userId }: { readonly userId: string }) {
           <Header description={t('description')} title={t('title')} />
         </View>
       </View>
-      {libraryQuery.isPending ? <Loader accessibilityLabel={t('loading')} /> : null}
+      {libraryQuery.isPending ? <PageLoader accessibilityLabel={t('loading')} /> : null}
       {libraryQuery.isError ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>

@@ -1,16 +1,21 @@
-import type { ShoppingCategory } from '@nestra/contracts';
+import { SHOPPING_OTHER_CATEGORY_ID, type ShoppingCategory } from '@nestra/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { getCategoryDropIndex, getOrderedCategories, moveStoreCategory } from './category-order';
 
-const categoryIds = ['produce', 'bakery', 'dairy', 'other'] as const;
+const categoryIds = ['produce', 'bakery', 'dairy', SHOPPING_OTHER_CATEGORY_ID] as const;
 
 describe('store category order', () => {
-  it('moves Other into the middle and keeps every other category in order', () => {
-    expect(moveStoreCategory(categoryIds, 3, 1)).toEqual(['produce', 'other', 'bakery', 'dairy']);
-    expect(moveStoreCategory(categoryIds, 3, 3)).toBe(categoryIds);
+  it('keeps Other last when reordering custom and built-in categories', () => {
+    expect(moveStoreCategory(categoryIds, 2, 0)).toEqual([
+      'dairy',
+      'produce',
+      'bakery',
+      SHOPPING_OTHER_CATEGORY_ID,
+    ]);
+    expect(moveStoreCategory(categoryIds, 3, 1)).toBe(categoryIds);
     expect(moveStoreCategory(categoryIds, 0, -1)).toBe(categoryIds);
-    expect(moveStoreCategory(categoryIds, 3, 4)).toBe(categoryIds);
+    expect(moveStoreCategory(categoryIds, 1, 4)).toBe(categoryIds);
   });
 
   it('uses the measured centers when rows have different heights', () => {
@@ -18,7 +23,7 @@ describe('store category order', () => {
       ['produce', { y: 0, height: 48 }],
       ['bakery', { y: 48, height: 72 }],
       ['dairy', { y: 120, height: 48 }],
-      ['other', { y: 168, height: 56 }],
+      [SHOPPING_OTHER_CATEGORY_ID, { y: 168, height: 56 }],
     ]);
 
     expect(getCategoryDropIndex(categoryIds, bounds, 0, 83)).toBe(0);
@@ -39,8 +44,10 @@ describe('store category order', () => {
       updatedAt: '2026-01-01T00:00:00Z',
     }));
 
-    expect(getOrderedCategories(categories, ['other', 'produce', 'dairy', 'bakery'])).toEqual({
-      categories: [categories[3], categories[0], categories[2], categories[1]],
+    expect(
+      getOrderedCategories(categories, [SHOPPING_OTHER_CATEGORY_ID, 'produce', 'dairy', 'bakery']),
+    ).toEqual({
+      categories: [categories[0], categories[2], categories[1], categories[3]],
       isComplete: true,
     });
     expect(getOrderedCategories(categories, ['dairy', 'removed', 'produce'])).toEqual({

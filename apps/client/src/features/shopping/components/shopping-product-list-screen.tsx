@@ -6,7 +6,7 @@ import { Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
@@ -73,14 +73,13 @@ export function ShoppingProductListSection({
   const resolvedListId = fixedListId ?? activeList?.id ?? null;
   const listQuery = useShoppingListQuery(resolvedListId);
   const updateMutation = useUpdateShoppingListItemMutation();
-  const { pendingRemovals, purchaseItem, removeItemForEdit } = useShoppingListItemRowActions();
+  const { pendingRemovals, removeItemForEdit } = useShoppingListItemRowActions();
   const [internalInteractionMode, setInternalInteractionMode] =
     useState<ShoppingListInteractionMode>('shopping');
   const interactionMode = interactionModeProp ?? internalInteractionMode;
   const setInteractionMode = onInteractionModeChange ?? setInternalInteractionMode;
   const updateInFlightRef = useRef(false);
   const [nameEdit, setNameEdit] = useState<ShoppingProductNameEdit | null>(null);
-  const [completionItemId, setCompletionItemId] = useState<string | null>(null);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const items = listQuery.data?.items ?? [];
   const visibleItems =
@@ -92,39 +91,14 @@ export function ShoppingProductListSection({
     : null;
 
   useEffect(() => {
-    if (!listQuery.isSuccess || resolvedListId === null || completionItemId !== null) {
+    if (!listQuery.isSuccess || resolvedListId === null) {
       return;
     }
 
     if (items.length === 0 && interactionMode === 'shopping') {
       setInteractionMode('edit');
     }
-  }, [
-    completionItemId,
-    interactionMode,
-    items.length,
-    listQuery.isSuccess,
-    resolvedListId,
-    setInteractionMode,
-  ]);
-
-  useEffect(() => {
-    if (completionItemId === null || resolvedListId === null) {
-      return;
-    }
-
-    const isCompletionRemovalPending = pendingRemovals.some(
-      (removal) =>
-        removal.kind === 'list-item' &&
-        removal.containerId === resolvedListId &&
-        removal.id === completionItemId,
-    );
-    const isCompletionItemStillSaved = items.some((item) => item.id === completionItemId);
-
-    if (isCompletionItemStillSaved && !isCompletionRemovalPending) {
-      setCompletionItemId(null);
-    }
-  }, [completionItemId, items, pendingRemovals, resolvedListId]);
+  }, [interactionMode, items.length, listQuery.isSuccess, resolvedListId, setInteractionMode]);
 
   function runUpdate(listId: string, itemId: string, item: UpdateShoppingListItem) {
     if (updateInFlightRef.current || updateMutation.isPending) {
@@ -177,21 +151,8 @@ export function ShoppingProductListSection({
     });
   }
 
-  function completePurchase(item: ShoppingListItem) {
-    if (resolvedListId === null || interactionMode !== 'shopping') {
-      return;
-    }
-
-    if (visibleItems.length === 1 && visibleItems[0]?.id === item.id) {
-      setCompletionItemId(item.id);
-      setIsAddingProduct(false);
-    }
-
-    purchaseItem(resolvedListId, item);
-  }
-
   function removeFromList(item: ShoppingListItem) {
-    if (resolvedListId === null || interactionMode !== 'edit') {
+    if (resolvedListId === null) {
       return;
     }
 
@@ -268,19 +229,10 @@ export function ShoppingProductListSection({
         onIncrease={() => {
           changeQuantity(item, 'increment');
         }}
-        onPrimaryAction={() => {
-          if (interactionMode === 'edit') {
-            removeFromList(item);
-            return;
-          }
-
-          completePurchase(item);
+        onRemove={() => {
+          removeFromList(item);
         }}
-        primaryActionLabel={
-          interactionMode === 'edit'
-            ? t('removeProduct', { productName: item.name })
-            : t('purchaseProduct', { productName: item.name })
-        }
+        removeLabel={t('removeProduct', { productName: item.name })}
         quantityLabel={t('quantityLabel', { quantity: item.quantity })}
       />
     );
@@ -306,21 +258,11 @@ export function ShoppingProductListSection({
         />
       ) : null}
       {isLoading ? (
-        <Loader accessibilityLabel={t('loading')} />
+        <PageLoader accessibilityLabel={t('loading')} />
       ) : showEmptyList ? (
         listQuery.data ? (
           <View style={styles.emptyListContent}>
-            {interactionMode === 'shopping' && completionItemId !== null ? (
-              <ShoppingListEmptyState
-                isCompleted
-                listId={listQuery.data.id}
-                listName={listQuery.data.name}
-                onAddProduct={() => {
-                  setInteractionMode('edit');
-                  setIsAddingProduct(true);
-                }}
-              />
-            ) : interactionMode === 'shopping' ? (
+            {interactionMode === 'shopping' ? (
               <View style={styles.emptyListContent}>
                 <Header
                   description={t('emptyListShoppingDescription')}
