@@ -1,5 +1,5 @@
 import { toShoppingComparisonKey, type ShoppingProduct } from '@nestra/contracts';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -9,12 +9,16 @@ import { Loader } from '@/components/loader';
 import { Screen } from '@/components/screen';
 import { spacing, typography } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
-import { useResolvedActiveShoppingList } from '../active-shopping-list';
+import {
+  useActiveShoppingListSelection,
+  useResolvedActiveShoppingList,
+} from '../active-shopping-list';
 import {
   useAddShoppingListItemMutation,
   useShoppingProductSuggestionsQuery,
 } from '../api/use-shopping-queries';
 import { getShoppingAddControls, planShoppingProductAdd } from '../plan-shopping-product-add';
+import { shouldSelectShoppingListAfterAdd } from '../should-select-shopping-list-after-add';
 import { getShoppingAddErrorTranslationKey } from '../shopping-add-error';
 import { AddShoppingProductField } from './add-shopping-product-field';
 
@@ -44,6 +48,9 @@ export function ShoppingAddProductSection({
   const theme = useNestraTheme();
   const [draftName, setDraftName] = useState('');
   const { listsQuery, selectedList, selectList } = useResolvedActiveShoppingList();
+  const { preferredListId } = useActiveShoppingListSelection();
+  const preferredListIdRef = useRef(preferredListId);
+  preferredListIdRef.current = preferredListId;
   const suggestionQueryText = toShoppingComparisonKey(draftName);
   const suggestionsQuery = useShoppingProductSuggestionsQuery(suggestionQueryText);
   const addItemMutation = useAddShoppingListItemMutation();
@@ -59,10 +66,21 @@ export function ShoppingAddProductSection({
   });
 
   function addPlan(plan: NonNullable<typeof addControls.freeTextPlan>) {
+    const preferredListIdAtSubmit = preferredListId;
+
     addItemMutation.mutate(plan, {
       onSuccess: (list) => {
         setDraftName('');
-        selectList(list.id);
+
+        if (
+          shouldSelectShoppingListAfterAdd({
+            preferredListIdAtSubmit,
+            preferredListIdAtCompletion: preferredListIdRef.current,
+            createdNewList: plan.kind === 'ensure-list-and-add',
+          })
+        ) {
+          selectList(list.id);
+        }
       },
     });
   }
