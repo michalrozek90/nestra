@@ -86,11 +86,14 @@ export {
   type UpdateShoppingCategory,
 } from './shopping/shopping-category.schema';
 export {
+  findRememberedShoppingProductIdByDraftName,
+  getInlineShoppingProductCompletion,
   rankRememberedShoppingProducts,
   resolveShoppingProductAddition,
   SHOPPING_PRODUCT_SUGGESTION_LIMIT,
   SHOPPING_PRODUCT_SUGGESTION_RECENCY_SCALE,
   shoppingProductSuggestionQuerySchema,
+  type InlineShoppingProductCompletion,
   type ShoppingProductSuggestionCandidate,
   type ShoppingProductSuggestionQuery,
 } from './shopping/shopping-product-suggestions';

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  findRememberedShoppingProductIdByDraftName,
+  getInlineShoppingProductCompletion,
   rankRememberedShoppingProducts,
   resolveShoppingProductAddition,
   SHOPPING_PRODUCT_SUGGESTION_LIMIT,
@@ -144,5 +146,24 @@ describe('remembered product suggestions', () => {
       resolveShoppingProductAddition({ selectedProductId: null, draftName: '   ' }),
       null,
     );
+  });
+
+  it('offers inline ghost text only for prefix matches that are not yet complete', () => {
+    const products = [rememberedProduct({ id: 'eggs', name: 'Jajka' })];
+
+    assert.deepEqual(getInlineShoppingProductCompletion('Jaj', products), {
+      productId: 'eggs',
+      fullName: 'Jajka',
+      ghostSuffix: 'ka',
+    });
+    assert.equal(getInlineShoppingProductCompletion('', products), null);
+    assert.equal(getInlineShoppingProductCompletion('Jajka', products), null);
+  });
+
+  it('resolves remembered product ids only for fully entered suggestion names', () => {
+    const products = [rememberedProduct({ id: 'eggs', name: 'Jajka' })];
+
+    assert.equal(findRememberedShoppingProductIdByDraftName('Jaj', products), null);
+    assert.equal(findRememberedShoppingProductIdByDraftName('Jajka', products), 'eggs');
   });
 });

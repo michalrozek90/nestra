@@ -51,7 +51,6 @@ export function getShoppingAddControls(input: {
 }): {
   readonly freeTextPlan: ShoppingProductAddPlan | null;
   readonly canAddFreeText: boolean;
-  readonly canSelectSuggestion: boolean;
 } {
   const freeTextPlan = planShoppingProductAdd({
     selectedProductId: null,
@@ -64,6 +63,5 @@ export function getShoppingAddControls(input: {
   return {
     freeTextPlan,
     canAddFreeText: canSubmit && freeTextPlan !== null,
-    canSelectSuggestion: canSubmit,
   };
 }
