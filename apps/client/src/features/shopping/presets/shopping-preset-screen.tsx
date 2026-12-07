@@ -8,7 +8,7 @@ import { IconButton, Menu, Text } from 'react-native-paper';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
@@ -178,7 +178,7 @@ export function ShoppingPresetScreen({
           </Menu>
         ) : null}
       </View>
-      {catalogQuery.isPending ? <Loader accessibilityLabel={t('loading')} /> : null}
+      {catalogQuery.isPending ? <PageLoader accessibilityLabel={t('loading')} /> : null}
       {showLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>

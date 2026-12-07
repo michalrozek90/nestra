@@ -80,6 +80,7 @@ const styles = StyleSheet.create({
   },
   content: {
     alignSelf: 'center',
+    flexGrow: 1,
     gap: spacing.xl,
     width: '100%',
   },

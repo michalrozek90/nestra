@@ -12,7 +12,7 @@ import {
 import { logger } from '@/infrastructure/logging/logger';
 import { useNestraTheme } from '@/theme/themes';
 
-type LoaderSize = 'small' | 'large' | number;
+export type LoaderSize = 'small' | 'large' | number;
 
 type LoaderProps = {
   /** Visual size of the nest mark. Defaults to `large`. */

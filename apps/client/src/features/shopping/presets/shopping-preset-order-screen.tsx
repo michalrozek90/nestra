@@ -7,7 +7,7 @@ import { IconButton, Text } from 'react-native-paper';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { SettingsRadioGroup } from '@/components/settings-radio-group';
@@ -99,7 +99,7 @@ export function ShoppingPresetOrderScreen({
           />
         </View>
       </View>
-      {catalogQuery.isPending ? <Loader accessibilityLabel={t('orderLoading')} /> : null}
+      {catalogQuery.isPending ? <PageLoader accessibilityLabel={t('orderLoading')} /> : null}
       {showLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>

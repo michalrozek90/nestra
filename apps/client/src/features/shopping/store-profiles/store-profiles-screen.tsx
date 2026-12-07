@@ -6,7 +6,7 @@ import { IconButton, Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { SettingsRadioGroup } from '@/components/settings-radio-group';
@@ -87,7 +87,9 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
           <Header title={t('storeProfiles.title')} />
         </View>
       </View>
-      {profilesQuery.isPending ? <Loader accessibilityLabel={t('storeProfiles.loading')} /> : null}
+      {profilesQuery.isPending ? (
+        <PageLoader accessibilityLabel={t('storeProfiles.loading')} />
+      ) : null}
       {profilesQuery.isError ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
