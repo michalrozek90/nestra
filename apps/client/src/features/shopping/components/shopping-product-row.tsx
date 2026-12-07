@@ -74,10 +74,12 @@ export function ShoppingProductRow({
       toValue: windowWidthPx,
       useNativeDriver: true,
     }).start(({ finished }) => {
-      translateXPx.setValue(0);
-      if (finished) {
-        onRemoveRef.current();
+      if (!finished) {
+        translateXPx.setValue(0);
+        return;
       }
+
+      onRemoveRef.current();
     });
   }
 
