@@ -16,6 +16,7 @@ import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
 import { CatalogDialog, type CatalogDialogMode } from './catalog-dialog';
+import { RememberedProductRow } from './remembered-product-row';
 import type { CatalogCommand } from './catalog-api';
 import { catalogSaveErrorKey } from './catalog-save-error';
 import { useShoppingCatalog } from './use-shopping-catalog';
@@ -153,51 +154,36 @@ export function ShoppingCatalogScreen({ userId }: { readonly userId: string }) {
             />
             {products.length === 0 ? <Text>{t('shoppingCatalog.emptyProducts')}</Text> : null}
             {products.map((product) => (
-              <View key={product.id} style={styles.row}>
-                <Text>{product.name}</Text>
-                <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                  {categoryTitle(categories.find((category) => category.id === product.categoryId))}
-                </Text>
-                <View style={styles.actions}>
-                  <Button
-                    isDisabled={isBusy}
-                    label={t('shoppingCatalog.renameProduct')}
-                    onPress={() =>
-                      openDialog({
-                        kind: 'rename-product',
-                        productId: product.id,
-                        name: product.name,
-                      })
-                    }
-                    variant="secondary"
-                  />
-                  <Button
-                    isDisabled={isBusy}
-                    label={t('shoppingCatalog.changeCategory')}
-                    onPress={() =>
-                      openDialog({
-                        kind: 'recategorize-product',
-                        productId: product.id,
-                        name: product.name,
-                        categoryId: product.categoryId,
-                      })
-                    }
-                    variant="secondary"
-                  />
-                  <Button
-                    isDisabled={isBusy}
-                    label={t('shoppingCatalog.removeProduct')}
-                    onPress={() =>
-                      openDialog({
-                        kind: 'archive-product',
-                        productId: product.id,
-                        name: product.name,
-                      })
-                    }
-                    variant="destructive"
-                  />
-                </View>
-              </View>
+              <RememberedProductRow
+                changeCategoryLabel={t('shoppingCatalog.changeCategory')}
+                isDisabled={isBusy}
+                key={product.id}
+                onChangeCategory={() =>
+                  openDialog({
+                    kind: 'recategorize-product',
+                    productId: product.id,
+                    name: product.name,
+                    categoryId: product.categoryId,
+                  })
+                }
+                onRemove={() =>
+                  openDialog({
+                    kind: 'archive-product',
+                    productId: product.id,
+                    name: product.name,
+                  })
+                }
+                onRename={() =>
+                  openDialog({
+                    kind: 'rename-product',
+                    productId: product.id,
+                    name: product.name,
+                  })
+                }
+                product={product}
+                removeLabel={t('shoppingCatalog.removeProduct')}
+                renameLabel={t('shoppingCatalog.renameProduct')}
+              />
             ))}
           </View>
         </View>
