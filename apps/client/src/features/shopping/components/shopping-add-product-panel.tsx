@@ -1,5 +1,5 @@
 import { toShoppingComparisonKey, type ShoppingProduct } from '@nestra/contracts';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
@@ -9,13 +9,12 @@ import { Loader } from '@/components/loader';
 import { Screen } from '@/components/screen';
 import { spacing, typography } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
+import { useResolvedActiveShoppingList } from '../active-shopping-list';
 import {
   useAddShoppingListItemMutation,
-  useShoppingListsQuery,
   useShoppingProductSuggestionsQuery,
 } from '../api/use-shopping-queries';
 import { getShoppingAddControls, planShoppingProductAdd } from '../plan-shopping-product-add';
-import { selectLatestShoppingList } from '../select-latest-shopping-list';
 import { getShoppingAddErrorTranslationKey } from '../shopping-add-error';
 import { AddShoppingProductField } from './add-shopping-product-field';
 
@@ -35,20 +34,20 @@ type ShoppingAddProductTarget = {
 export function ShoppingAddProductSection({
   fixedTargetList,
   showHeader = true,
+  leadingContent = null,
 }: {
   readonly fixedTargetList?: ShoppingAddProductTarget;
   readonly showHeader?: boolean;
+  readonly leadingContent?: ReactNode;
 } = {}) {
   const { t } = useTranslation('shopping');
   const theme = useNestraTheme();
   const [draftName, setDraftName] = useState('');
-  const listsQuery = useShoppingListsQuery();
+  const { listsQuery, selectedList, selectList } = useResolvedActiveShoppingList();
   const suggestionQueryText = toShoppingComparisonKey(draftName);
   const suggestionsQuery = useShoppingProductSuggestionsQuery(suggestionQueryText);
   const addItemMutation = useAddShoppingListItemMutation();
-  const targetList =
-    fixedTargetList ??
-    (listsQuery.data === undefined ? null : selectLatestShoppingList(listsQuery.data));
+  const targetList = fixedTargetList ?? selectedList;
   const suggestions = suggestionsQuery.data ?? [];
   const newListName = t('defaultListName');
   const addControls = getShoppingAddControls({
@@ -61,8 +60,9 @@ export function ShoppingAddProductSection({
 
   function addPlan(plan: NonNullable<typeof addControls.freeTextPlan>) {
     addItemMutation.mutate(plan, {
-      onSuccess: () => {
+      onSuccess: (list) => {
         setDraftName('');
+        selectList(list.id);
       },
     });
   }
@@ -104,15 +104,14 @@ export function ShoppingAddProductSection({
   return (
     <View style={styles.content}>
       {showHeader ? <Header description={t('addDescription')} title={t('title')} /> : null}
+      {leadingContent}
       {fixedTargetList === undefined && listsQuery.isPending ? (
         <Loader accessibilityLabel={t('loading')} />
       ) : (
         <>
-          {fixedTargetList !== undefined || listsQuery.isSuccess ? (
+          {targetList === null && (fixedTargetList !== undefined || listsQuery.isSuccess) ? (
             <Text style={[styles.listContext, { color: theme.colors.onSurfaceVariant }]}>
-              {targetList === null
-                ? t('addNoListDescription')
-                : t('addingToList', { listName: targetList.name })}
+              {t('addNoListDescription')}
             </Text>
           ) : null}
           <AddShoppingProductField

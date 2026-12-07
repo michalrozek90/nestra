@@ -15,7 +15,6 @@ export const enShopping = {
   emptyListEnterEditMode: 'Prepare this list',
   addProductToList: 'Add a product',
   removeProduct: 'Remove {{productName}} from the list',
-  addingToList: 'Adding to {{listName}}',
   defaultListName: 'Shopping list',
   addProductLabel: 'Product name',
   addProductPlaceholder: 'For example, eggs',

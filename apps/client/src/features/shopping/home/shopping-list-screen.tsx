@@ -1,6 +1,6 @@
 import { SHOPPING_PRESET_ENTRY_LIMIT } from '@nestra/contracts';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Menu, Text } from 'react-native-paper';
@@ -12,6 +12,7 @@ import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
+import { useActiveShoppingListSelection } from '../active-shopping-list';
 import { getShoppingPresetErrorTranslationKey } from '../presets/shopping-preset-error';
 import {
   ShoppingPresetNameDialog,
@@ -39,6 +40,14 @@ export function ShoppingListScreen({
     userId,
     listId,
   );
+  const { selectList } = useActiveShoppingListSelection();
+  const openedListId = listQuery.data?.id;
+
+  useEffect(() => {
+    if (openedListId !== undefined) {
+      selectList(openedListId);
+    }
+  }, [openedListId, selectList]);
   const saveListAsPresetMutation = useSaveShoppingListAsPresetMutation(userId);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);

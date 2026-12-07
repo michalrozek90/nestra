@@ -21,6 +21,7 @@
   "responsiveDialogs": "Action dialogs adapt to smaller screens instead of overflowing them.",
   "serviceOutageErrors": "Temporary service outages now show a clear connection message instead of an unexpected error.",
   "sessionRequestIsolation": "Requests from a previous sign-in can no longer continue after you switch sessions.",
+  "shoppingListManagement": "You can see the active shopping list and create, rename, or switch lists from Shopping.",
   "shoppingModule": "Plan your shopping in Nestra and reuse your lists instead of starting from scratch.",
   "signOutRefreshRace": "Signing out now fully ends your session even if a token refresh was already in progress.",
   "titleOnlyNotes": "Notes containing only a title are preserved correctly.",
