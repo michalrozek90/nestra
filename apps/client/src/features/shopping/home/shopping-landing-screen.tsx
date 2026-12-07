@@ -10,7 +10,7 @@ import { ShoppingHomeSection } from './shopping-home-screen';
 
 export function ShoppingLandingScreen({ userId }: { readonly userId: string }) {
   return (
-    <Screen contentStyle={styles.screenContent} isScrollable={false}>
+    <Screen>
       <View style={styles.content}>
         <ShoppingAddProductSection />
         <ShoppingSettingsEntry />
@@ -23,10 +23,6 @@ export function ShoppingLandingScreen({ userId }: { readonly userId: string }) {
 
 const styles = StyleSheet.create({
   content: {
-    flex: 1,
     gap: spacing.xl,
-  },
-  screenContent: {
-    flex: 1,
   },
 });

@@ -30,6 +30,10 @@ import { ShoppingAddProductSection } from './shopping-add-product-panel';
 import { ShoppingListEmptyState } from './shopping-list-empty-state';
 import { ShoppingListModeToggle } from './shopping-list-mode-toggle';
 import { ShoppingProductRow } from './shopping-product-row';
+import {
+  shoppingProductListFlatListScrollProps,
+  shoppingProductListSectionUsesFlexGrowth,
+} from '../home/shopping-landing-layout';
 
 type ShoppingProductNameEdit = {
   readonly listId: string;
@@ -235,9 +239,11 @@ export function ShoppingProductListSection({
     interactionMode === 'shopping'
       ? t('listRowsShoppingDescription')
       : t('listRowsEditDescription');
+  const listUsesFlexGrowth = shoppingProductListSectionUsesFlexGrowth(layout);
+  const listScrollProps = shoppingProductListFlatListScrollProps(layout);
 
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, listUsesFlexGrowth ? styles.sectionFlex : null]}>
       {layout === 'standalone' ? (
         <Header
           description={activeList === null ? t('description') : listDescription}
@@ -310,6 +316,8 @@ export function ShoppingProductListSection({
           getItemLayout={(data, index) => getShoppingProductRowItemLayout(fontScale, data, index)}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled={listScrollProps.nestedScrollEnabled}
+          scrollEnabled={listScrollProps.scrollEnabled}
           renderItem={({ item }) => (
             <ShoppingProductRow
               interactionMode={interactionMode}
@@ -351,7 +359,7 @@ export function ShoppingProductListSection({
               quantityLabel={t('quantityLabel', { quantity: item.quantity })}
             />
           )}
-          style={styles.list}
+          style={[styles.list, listUsesFlexGrowth ? styles.listFlex : null]}
         />
       ) : null}
       {interactionMode === 'edit' &&
@@ -436,14 +444,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   list: {
-    flex: 1,
     width: '100%',
+  },
+  listFlex: {
+    flex: 1,
   },
   screenContent: {
     flex: 1,
   },
   section: {
-    flex: 1,
     gap: spacing.md,
+  },
+  sectionFlex: {
+    flex: 1,
   },
 });
