@@ -90,6 +90,7 @@ export function ShoppingListEmptyState({
         title={isCompleted ? t('completedListTitle') : t('emptyListTitle')}
       />
       <ActionDialog
+        actionLayout="side-by-side"
         description={t('presetDialogDescription', { listName })}
         descriptionAccessory={
           <View style={styles.presetContent}>
@@ -130,12 +131,14 @@ export function ShoppingListEmptyState({
         visible={isPresetDialogOpen}
       >
         <Button
+          isCompact
           isDisabled={applyPresetMutation.isPending}
           label={t('cancel')}
           onPress={closePresetDialog}
           variant="secondary"
         />
         <Button
+          isCompact
           isDisabled={selectedPresetId === null}
           isLoading={applyPresetMutation.isPending}
           label={t('presetDialogApply')}

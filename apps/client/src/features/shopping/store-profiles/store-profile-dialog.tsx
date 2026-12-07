@@ -55,6 +55,7 @@ export function StoreProfileDialog({
 
   return (
     <ActionDialog
+      actionLayout="side-by-side"
       description={
         isDeleting
           ? t('storeProfiles.deleteDescription', { name: mode.name })
@@ -89,12 +90,14 @@ export function StoreProfileDialog({
       visible
     >
       <Button
+        isCompact
         isDisabled={isSaving}
         label={t('storeProfiles.cancel')}
         onPress={onClose}
         variant="secondary"
       />
       <Button
+        isCompact
         isDisabled={!canSubmit}
         isLoading={isSaving}
         label={isDeleting ? t('storeProfiles.delete') : t('storeProfiles.save')}
