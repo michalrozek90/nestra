@@ -1,6 +1,11 @@
+import {
+  ensureShoppingOtherCategoryLast,
+  sortShoppingCategoryIdsForDisplay,
+} from '@nestra/contracts';
 import { In, type EntityManager } from 'typeorm';
 
 import { ShoppingCategoryEntity } from './entities/shopping-category.entity';
+import { mapShoppingCategoryEntity } from './shopping-category-entity-map';
 import { ShoppingListItemEntity } from './entities/shopping-list-item.entity';
 import { ShoppingProductEntity } from './entities/shopping-product.entity';
 import { ShoppingStorePreferenceEntity } from './entities/shopping-store-preference.entity';
@@ -158,7 +163,10 @@ function appendMissingCategories(
 ): readonly string[] {
   const seen = new Set(categoryIds);
 
-  return [...categoryIds, ...defaultCategoryIds.filter((categoryId) => !seen.has(categoryId))];
+  return ensureShoppingOtherCategoryLast([
+    ...categoryIds,
+    ...defaultCategoryIds.filter((categoryId) => !seen.has(categoryId)),
+  ]);
 }
 
 async function listDefaultCategoryIds(
@@ -178,7 +186,7 @@ async function listDefaultCategoryIds(
     .addOrderBy('category.id', 'ASC')
     .getMany();
 
-  return categories.map((category) => category.id);
+  return sortShoppingCategoryIdsForDisplay(categories.map(mapShoppingCategoryEntity));
 }
 
 async function listOwnedProfileCategoryIds(

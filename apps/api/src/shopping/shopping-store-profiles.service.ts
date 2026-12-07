@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  ensureShoppingOtherCategoryLast,
   shoppingStoreProfileNameSchema,
   type ReplaceShoppingStoreProfileOrder,
   type ShoppingStoreProfile,
@@ -20,6 +21,7 @@ import {
   persistShoppingListsUsingProfile,
   persistShoppingListsWithoutExplicitProfile,
 } from './shopping-list-store-order';
+import { sortShoppingCategoryEntitiesForDisplay } from './shopping-category-list-order';
 import {
   lockStoreProfileOrder,
   rememberSelectedStoreProfile,
@@ -156,10 +158,11 @@ export class ShoppingStoreProfilesService {
       const entryRepository = entityManager.getRepository(ShoppingStoreProfileCategoryEntity);
       const profile = await this.lockOwnedProfile(profileRepository, userId, profileId);
       const categories = await this.listCurrentCategories(categoryRepository, userId);
-      this.assertCompleteCategoryOrder(categories, order.categoryIds);
+      const normalizedCategoryIds = ensureShoppingOtherCategoryLast(order.categoryIds);
+      this.assertCompleteCategoryOrder(categories, normalizedCategoryIds);
       await entryRepository.delete({ profileId: profile.id });
       await entryRepository.save(
-        order.categoryIds.map((categoryId, position) =>
+        normalizedCategoryIds.map((categoryId, position) =>
           entryRepository.create({
             profileId: profile.id,
             categoryId,
@@ -275,17 +278,19 @@ export class ShoppingStoreProfilesService {
     repository: Repository<ShoppingCategoryEntity>,
     userId: string,
   ): Promise<readonly ShoppingCategoryEntity[]> {
-    return repository
-      .createQueryBuilder('category')
-      .where('category.kind = :builtInKind OR category.userId = :userId', {
-        builtInKind: 'built_in',
-        userId,
-      })
-      .orderBy('category.builtInPosition', 'ASC', 'NULLS LAST')
-      .addOrderBy('category.nameKey', 'ASC')
-      .addOrderBy('category.createdAt', 'ASC')
-      .addOrderBy('category.id', 'ASC')
-      .getMany();
+    return sortShoppingCategoryEntitiesForDisplay(
+      await repository
+        .createQueryBuilder('category')
+        .where('category.kind = :builtInKind OR category.userId = :userId', {
+          builtInKind: 'built_in',
+          userId,
+        })
+        .orderBy('category.builtInPosition', 'ASC', 'NULLS LAST')
+        .addOrderBy('category.nameKey', 'ASC')
+        .addOrderBy('category.createdAt', 'ASC')
+        .addOrderBy('category.id', 'ASC')
+        .getMany(),
+    );
   }
 
   private assertCompleteCategoryOrder(
@@ -348,7 +353,9 @@ export class ShoppingStoreProfilesService {
     return profiles.map((profile) => ({
       id: profile.id,
       name: profile.name,
-      categoryIds: categoryIdsByProfileId.get(profile.id) ?? [],
+      categoryIds: [
+        ...ensureShoppingOtherCategoryLast(categoryIdsByProfileId.get(profile.id) ?? []),
+      ],
       createdAt: toIsoDateTimeString(profile.createdAt),
       updatedAt: toIsoDateTimeString(profile.updatedAt),
     }));

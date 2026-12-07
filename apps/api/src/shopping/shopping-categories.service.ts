@@ -6,6 +6,7 @@ import {
   SHOPPING_CATEGORY_NAME_KEY_MAX_LENGTH,
   SHOPPING_OTHER_CATEGORY_ID,
   shoppingCategoryNameSchema,
+  sortShoppingCategoriesForDisplay,
   toShoppingComparisonKey,
   type ShoppingCategory,
   type ShoppingCategoryList,
@@ -47,7 +48,9 @@ export class ShoppingCategoriesService {
       .addOrderBy('category.id', 'ASC')
       .getMany();
 
-    return categories.map((category) => this.toShoppingCategory(category));
+    return sortShoppingCategoriesForDisplay(
+      categories.map((category) => this.toShoppingCategory(category)),
+    );
   }
 
   async createCategory(userId: string, name: string): Promise<ShoppingCategory> {

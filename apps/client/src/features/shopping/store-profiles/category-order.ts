@@ -1,4 +1,8 @@
-import type { ShoppingCategory } from '@nestra/contracts';
+import {
+  ensureShoppingOtherCategoryLast,
+  SHOPPING_OTHER_CATEGORY_ID,
+  type ShoppingCategory,
+} from '@nestra/contracts';
 
 type CategoryBounds = {
   readonly y: number;
@@ -24,8 +28,15 @@ export function getOrderedCategories(
     remaining.delete(id);
   }
 
+  const merged = [...ordered, ...remaining.values()];
+  const categoryById = new Map(merged.map((category) => [category.id, category]));
+  const normalizedIds = ensureShoppingOtherCategoryLast(merged.map((category) => category.id));
+
   return {
-    categories: [...ordered, ...remaining.values()],
+    categories: normalizedIds.flatMap((categoryId) => {
+      const category = categoryById.get(categoryId);
+      return category === undefined ? [] : [category];
+    }),
     isComplete: isComplete && remaining.size === 0,
   };
 }
@@ -36,19 +47,27 @@ export function moveStoreCategory(
   toIndex: number,
 ): readonly string[] {
   const movedId = categoryIds[fromIndex];
+  const otherIndex = categoryIds.indexOf(SHOPPING_OTHER_CATEGORY_ID);
   if (
     movedId === undefined ||
     toIndex < 0 ||
     toIndex >= categoryIds.length ||
-    fromIndex === toIndex
+    fromIndex === toIndex ||
+    movedId === SHOPPING_OTHER_CATEGORY_ID
   ) {
+    return categoryIds;
+  }
+
+  const maxTargetIndex = otherIndex === -1 ? categoryIds.length - 1 : otherIndex - 1;
+  const boundedTargetIndex = Math.min(toIndex, maxTargetIndex);
+  if (boundedTargetIndex < 0) {
     return categoryIds;
   }
 
   const nextOrder = [...categoryIds];
   nextOrder.splice(fromIndex, 1);
-  nextOrder.splice(toIndex, 0, movedId);
-  return nextOrder;
+  nextOrder.splice(boundedTargetIndex, 0, movedId);
+  return ensureShoppingOtherCategoryLast(nextOrder);
 }
 
 export function getCategoryDropIndex(

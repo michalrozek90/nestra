@@ -1,6 +1,5 @@
 import {
-  getShoppingBuiltInCategoryPosition,
-  type ShoppingCategory,
+  sortShoppingCategoryIdsForDisplay,
   type ShoppingCategoryList,
   type ShoppingPreset,
   type ShoppingPresetEntry,
@@ -43,9 +42,7 @@ export function orderShoppingPresetEntriesByCategory<T extends PresetEntrySortKe
 export function listDefaultShoppingCategoryIds(
   categories: ShoppingCategoryList,
 ): readonly string[] {
-  return [...categories]
-    .sort(compareShoppingCategoriesForDefaultOrder)
-    .map((category) => category.id);
+  return sortShoppingCategoryIdsForDisplay(categories);
 }
 
 export function resolvePresetCategoryOrder(input: {
@@ -107,37 +104,4 @@ function appendMissingCategoryIds(
   const seen = new Set(categoryIds);
 
   return [...categoryIds, ...defaultCategoryIds.filter((categoryId) => !seen.has(categoryId))];
-}
-
-function compareShoppingCategoriesForDefaultOrder(
-  left: ShoppingCategory,
-  right: ShoppingCategory,
-): number {
-  if (left.kind === 'built_in' && right.kind === 'built_in') {
-    const leftKey = left.builtInKey;
-    const rightKey = right.builtInKey;
-
-    if (leftKey !== null && rightKey !== null) {
-      return (
-        getShoppingBuiltInCategoryPosition(leftKey) - getShoppingBuiltInCategoryPosition(rightKey)
-      );
-    }
-  }
-
-  if (left.kind === 'built_in') {
-    return -1;
-  }
-
-  if (right.kind === 'built_in') {
-    return 1;
-  }
-
-  const leftName = left.name ?? '';
-  const rightName = right.name ?? '';
-
-  return (
-    leftName.localeCompare(rightName) ||
-    left.createdAt.localeCompare(right.createdAt) ||
-    left.id.localeCompare(right.id)
-  );
 }
