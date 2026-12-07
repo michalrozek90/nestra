@@ -1,105 +1,94 @@
-import { SHOPPING_PRODUCT_NAME_MAX_LENGTH, type ShoppingProduct } from '@nestra/contracts';
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  getInlineShoppingProductCompletion,
+  SHOPPING_PRODUCT_NAME_MAX_LENGTH,
+  type ShoppingProduct,
+} from '@nestra/contracts';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from 'react-native-paper';
 
 import { Button } from '@/components/button';
-import { radii, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
 type AddShoppingProductFieldProps = {
-  readonly draftName: string;
-  readonly suggestions: readonly ShoppingProduct[];
-  readonly isLoadingSuggestions: boolean;
-  readonly isSubmitting: boolean;
-  readonly canAddFreeText: boolean;
-  readonly canSelectSuggestion: boolean;
-  readonly suggestionsLabel: string;
-  readonly emptySuggestionsLabel: string | null;
+  readonly addProductAction: string;
   readonly addProductLabel: string;
   readonly addProductPlaceholder: string;
-  readonly addProductAction: string;
-  readonly suggestionActionLabel: (productName: string) => string;
-  readonly onChangeDraftName: (draftName: string) => void;
+  readonly canAddFreeText: boolean;
+  readonly draftName: string;
+  readonly isSubmitting: boolean;
   readonly onAddFreeText: () => void;
-  readonly onAddSuggestion: (productId: string) => void;
+  readonly onChangeDraftName: (draftName: string) => void;
+  readonly suggestions: readonly ShoppingProduct[];
 };
 
 export function AddShoppingProductField({
-  draftName,
-  suggestions,
-  isLoadingSuggestions,
-  isSubmitting,
-  canAddFreeText,
-  canSelectSuggestion,
-  suggestionsLabel,
-  emptySuggestionsLabel,
+  addProductAction,
   addProductLabel,
   addProductPlaceholder,
-  addProductAction,
-  suggestionActionLabel,
-  onChangeDraftName,
+  canAddFreeText,
+  draftName,
+  isSubmitting,
   onAddFreeText,
-  onAddSuggestion,
+  onChangeDraftName,
+  suggestions,
 }: AddShoppingProductFieldProps) {
   const theme = useNestraTheme();
+  const { t } = useTranslation('shopping');
+  const inlineCompletion = getInlineShoppingProductCompletion(draftName, suggestions);
+
+  function handleSubmitEditing() {
+    if (inlineCompletion !== null) {
+      onChangeDraftName(inlineCompletion.fullName);
+      return;
+    }
+
+    onAddFreeText();
+  }
 
   return (
     <View style={styles.container}>
-      <TextInput
-        accessibilityLabel={addProductLabel}
-        autoCapitalize="sentences"
-        autoCorrect
-        disabled={isSubmitting}
-        label={addProductLabel}
-        maxLength={SHOPPING_PRODUCT_NAME_MAX_LENGTH}
-        mode="outlined"
-        onChangeText={onChangeDraftName}
-        onSubmitEditing={onAddFreeText}
-        placeholder={addProductPlaceholder}
-        returnKeyType="done"
-        value={draftName}
-      />
+      <View style={styles.inputShell}>
+        {inlineCompletion !== null ? (
+          <View pointerEvents="none" style={styles.ghostLayer}>
+            <Text ellipsizeMode="tail" numberOfLines={1} style={styles.ghostLine}>
+              <Text style={styles.ghostSpacer}>{draftName}</Text>
+              <Text style={[styles.ghostLine, { color: theme.colors.onSurfaceVariant }]}>
+                {inlineCompletion.ghostSuffix}
+              </Text>
+            </Text>
+          </View>
+        ) : null}
+        <TextInput
+          accessibilityHint={
+            inlineCompletion === null
+              ? undefined
+              : t('inlineCompletionHint', { productName: inlineCompletion.fullName })
+          }
+          accessibilityLabel={addProductLabel}
+          autoCapitalize="sentences"
+          autoCorrect
+          blurOnSubmit={false}
+          contentStyle={styles.inputContent}
+          disabled={isSubmitting}
+          label={addProductLabel}
+          maxLength={SHOPPING_PRODUCT_NAME_MAX_LENGTH}
+          mode="outlined"
+          onChangeText={onChangeDraftName}
+          onSubmitEditing={handleSubmitEditing}
+          placeholder={addProductPlaceholder}
+          returnKeyType="done"
+          style={[styles.input, { backgroundColor: theme.colors.surface }]}
+          value={draftName}
+        />
+      </View>
       <Button
         isDisabled={!canAddFreeText}
         isLoading={isSubmitting}
         label={addProductAction}
         onPress={onAddFreeText}
       />
-      <View accessibilityLabel={suggestionsLabel} style={styles.suggestions}>
-        <Text style={[styles.suggestionsLabel, { color: theme.colors.onSurfaceVariant }]}>
-          {suggestionsLabel}
-        </Text>
-        {isLoadingSuggestions ? null : suggestions.length === 0 &&
-          emptySuggestionsLabel !== null ? (
-          <Text style={[styles.emptySuggestions, { color: theme.colors.onSurfaceVariant }]}>
-            {emptySuggestionsLabel}
-          </Text>
-        ) : (
-          suggestions.map((product) => (
-            <Pressable
-              accessibilityLabel={suggestionActionLabel(product.name)}
-              accessibilityRole="button"
-              disabled={!canSelectSuggestion}
-              key={product.id}
-              onPress={() => {
-                onAddSuggestion(product.id);
-              }}
-              style={({ pressed }) => [
-                styles.suggestion,
-                {
-                  backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.surface,
-                  borderColor: theme.colors.outlineVariant,
-                  opacity: canSelectSuggestion ? 1 : 0.5,
-                },
-              ]}
-            >
-              <Text numberOfLines={1} style={styles.suggestionName}>
-                {product.name}
-              </Text>
-            </Pressable>
-          ))
-        )}
-      </View>
     </View>
   );
 }
@@ -108,23 +97,26 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.lg,
   },
-  emptySuggestions: {
-    ...typography.body,
-  },
-  suggestion: {
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
+  ghostLayer: {
+    ...StyleSheet.absoluteFill,
     justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    zIndex: 2,
   },
-  suggestionName: {
+  ghostLine: {
     ...typography.body,
   },
-  suggestions: {
-    gap: spacing.sm,
+  ghostSpacer: {
+    opacity: 0,
   },
-  suggestionsLabel: {
-    ...typography.sectionTitle,
+  input: {
+    zIndex: 1,
+  },
+  inputContent: {
+    paddingHorizontal: spacing.md,
+  },
+  inputShell: {
+    position: 'relative',
   },
 });

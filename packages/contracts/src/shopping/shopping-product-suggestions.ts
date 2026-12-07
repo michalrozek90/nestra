@@ -73,6 +73,64 @@ export function rankRememberedShoppingProducts<TProduct extends ShoppingProductS
     .map((rankedProduct) => rankedProduct.product);
 }
 
+export type InlineShoppingProductCompletion = {
+  readonly productId: string;
+  readonly fullName: string;
+  readonly ghostSuffix: string;
+};
+
+export function getInlineShoppingProductCompletion(
+  draftName: string,
+  suggestions: readonly ShoppingProductSuggestionCandidate[],
+): InlineShoppingProductCompletion | null {
+  const queryKey = toShoppingComparisonKey(draftName);
+
+  if (queryKey.length === 0) {
+    return null;
+  }
+
+  for (const product of suggestions) {
+    if (product.archivedAt !== null) {
+      continue;
+    }
+
+    const nameKey = toShoppingComparisonKey(product.name);
+
+    if (!nameKey.startsWith(queryKey) || nameKey.length <= queryKey.length) {
+      continue;
+    }
+
+    if (!hasCaseInsensitiveDisplayPrefix(product.name, draftName)) {
+      continue;
+    }
+
+    return {
+      productId: product.id,
+      fullName: product.name,
+      ghostSuffix: product.name.slice(draftName.length),
+    };
+  }
+
+  return null;
+}
+
+export function findRememberedShoppingProductIdByDraftName(
+  draftName: string,
+  suggestions: readonly ShoppingProductSuggestionCandidate[],
+): string | null {
+  const queryKey = toShoppingComparisonKey(draftName);
+
+  if (queryKey.length === 0) {
+    return null;
+  }
+
+  const match = suggestions.find(
+    (product) => product.archivedAt === null && toShoppingComparisonKey(product.name) === queryKey,
+  );
+
+  return match === undefined ? null : match.id;
+}
+
 export function resolveShoppingProductAddition(input: {
   readonly selectedProductId: string | null;
   readonly draftName: string;
@@ -88,6 +146,14 @@ export function resolveShoppingProductAddition(input: {
   }
 
   return { name: parsedName.data };
+}
+
+function hasCaseInsensitiveDisplayPrefix(name: string, prefix: string): boolean {
+  if (prefix.length > name.length) {
+    return false;
+  }
+
+  return name.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase();
 }
 
 function getMatchTier(nameKey: string, queryKey: string): number | null {

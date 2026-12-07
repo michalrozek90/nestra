@@ -1,7 +1,7 @@
 import {
+  findRememberedShoppingProductIdByDraftName,
   resolveShoppingProductAddition,
   toShoppingComparisonKey,
-  type ShoppingProduct,
 } from '@nestra/contracts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +37,8 @@ export function ShoppingPresetAddProductSection({
   const suggestions = suggestionsQuery.data ?? [];
   const canSubmit = !addMutation.isPending;
 
-  function addResolvedItem(selectedProductId: string | null) {
+  function addResolvedItem() {
+    const selectedProductId = findRememberedShoppingProductIdByDraftName(draftName, suggestions);
     const item = resolveShoppingProductAddition({ selectedProductId, draftName });
 
     if (item === null || !canSubmit) {
@@ -74,21 +75,11 @@ export function ShoppingPresetAddProductSection({
           canSubmit &&
           resolveShoppingProductAddition({ selectedProductId: null, draftName }) !== null
         }
-        canSelectSuggestion={canSubmit}
         draftName={draftName}
-        emptySuggestionsLabel={getEmptySuggestionsLabel(suggestionQueryText, suggestions, t)}
-        isLoadingSuggestions={suggestionsQuery.isPending}
         isSubmitting={addMutation.isPending}
-        onAddFreeText={() => {
-          addResolvedItem(null);
-        }}
-        onAddSuggestion={(productId) => {
-          addResolvedItem(productId);
-        }}
+        onAddFreeText={addResolvedItem}
         onChangeDraftName={setDraftName}
-        suggestionActionLabel={(productName) => t('addProductAction') + `: ${productName}`}
         suggestions={suggestions}
-        suggestionsLabel={t('addProductLabel')}
       />
       {errorMessage === null ? null : (
         <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>
@@ -97,18 +88,6 @@ export function ShoppingPresetAddProductSection({
       )}
     </View>
   );
-}
-
-function getEmptySuggestionsLabel(
-  suggestionQueryText: string,
-  suggestions: readonly ShoppingProduct[],
-  translate: (key: 'errors.suggestionsUnavailable') => string,
-): string | null {
-  if (suggestionQueryText.length === 0 || suggestions.length > 0) {
-    return null;
-  }
-
-  return translate('errors.suggestionsUnavailable');
 }
 
 const styles = StyleSheet.create({
