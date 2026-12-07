@@ -273,10 +273,10 @@ export function ShoppingPresetScreen({
               onIncrease={() => {
                 changeEntryQuantity(item, 'increment');
               }}
-              onPrimaryAction={() => {
+              onRemove={() => {
                 removeEntry(item);
               }}
-              primaryActionLabel={t('removeProduct', { productName: item.name })}
+              removeLabel={t('removeProduct', { productName: item.name })}
               quantityLabel={String(item.quantity)}
             />
           )}
