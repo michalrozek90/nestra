@@ -158,41 +158,29 @@ export function ShoppingProductRow({
               </Text>
             </View>
           )}
-          {isEditMode ? (
-            <>
-              <IconButton
-                accessibilityLabel={decreaseLabel}
-                disabled={isBusy || !canDecrement}
-                icon="minus"
-                onPress={onDecrease}
-                size={22}
-                style={styles.quantityButton}
-              />
-              <Text
-                accessibilityLabel={quantityLabel}
-                adjustsFontSizeToFit={false}
-                style={[styles.quantity, { color: theme.colors.onSurface }]}
-              >
-                {item.quantity}
-              </Text>
-              <IconButton
-                accessibilityLabel={increaseLabel}
-                disabled={isBusy || !canIncrement}
-                icon="plus"
-                onPress={onIncrease}
-                size={22}
-                style={styles.quantityButton}
-              />
-            </>
-          ) : (
-            <Text
-              accessibilityLabel={quantityLabel}
-              adjustsFontSizeToFit={false}
-              style={[styles.quantity, styles.shoppingQuantity, { color: theme.colors.onSurface }]}
-            >
-              {item.quantity}
-            </Text>
-          )}
+          <IconButton
+            accessibilityLabel={decreaseLabel}
+            disabled={isBusy || !canDecrement}
+            icon="minus"
+            onPress={onDecrease}
+            size={22}
+            style={styles.quantityButton}
+          />
+          <Text
+            accessibilityLabel={quantityLabel}
+            adjustsFontSizeToFit={false}
+            style={[styles.quantity, { color: theme.colors.onSurface }]}
+          >
+            {item.quantity}
+          </Text>
+          <IconButton
+            accessibilityLabel={increaseLabel}
+            disabled={isBusy || !canIncrement}
+            icon="plus"
+            onPress={onIncrease}
+            size={22}
+            style={styles.quantityButton}
+          />
         </View>
         <IconButton
           accessibilityLabel={removeLabel}
@@ -225,10 +213,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     minWidth: 36,
     textAlign: 'center',
-  },
-  shoppingQuantity: {
-    marginLeft: 'auto',
-    marginRight: spacing.xs,
   },
   quantityButton: {
     height: sizes.minimumTouchTarget,

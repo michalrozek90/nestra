@@ -20,6 +20,7 @@ import { visibleShoppingListItems } from '../home/shopping-home-state';
 import { selectActiveShoppingList } from '../select-active-shopping-list';
 import { getShoppingListErrorTranslationKey } from '../shopping-list-error';
 import {
+  buildShoppingListQuantityUpdate,
   getShoppingProductRowItemLayout,
   nextShoppingListQuantity,
   type ShoppingQuantityDirection,
@@ -117,21 +118,13 @@ export function ShoppingProductListSection({
   }
 
   function changeQuantity(item: ShoppingListItem, direction: ShoppingQuantityDirection) {
-    if (interactionMode !== 'edit') {
+    const update = buildShoppingListQuantityUpdate(item.quantity, direction);
+
+    if (update === null || resolvedListId === null) {
       return;
     }
 
-    const quantity = nextShoppingListQuantity(item.quantity, direction);
-
-    if (quantity === null) {
-      return;
-    }
-
-    if (resolvedListId === null) {
-      return;
-    }
-
-    runUpdate(resolvedListId, item.id, { quantity });
+    runUpdate(resolvedListId, item.id, update);
   }
 
   function openEditor(item: ShoppingListItem) {

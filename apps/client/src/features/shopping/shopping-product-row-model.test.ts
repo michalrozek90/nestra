@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SHOPPING_PRODUCT_ROW_HEIGHT_PX,
+  buildShoppingListQuantityUpdate,
   getShoppingProductRowHeightPx,
   getShoppingProductRowItemLayout,
   nextShoppingListQuantity,
@@ -19,6 +20,15 @@ describe('nextShoppingListQuantity', () => {
   it('stops the increment control at 999', () => {
     expect(nextShoppingListQuantity(999, 'increment')).toBeNull();
     expect(nextShoppingListQuantity(998, 'increment')).toBe(999);
+  });
+});
+
+describe('buildShoppingListQuantityUpdate', () => {
+  it('returns a quantity patch within bounds and null when a control would cross a boundary', () => {
+    expect(buildShoppingListQuantityUpdate(3, 'increment')).toEqual({ quantity: 4 });
+    expect(buildShoppingListQuantityUpdate(2, 'decrement')).toEqual({ quantity: 1 });
+    expect(buildShoppingListQuantityUpdate(1, 'decrement')).toBeNull();
+    expect(buildShoppingListQuantityUpdate(999, 'increment')).toBeNull();
   });
 });
 
