@@ -65,7 +65,7 @@ describe('planShoppingProductAdd', () => {
 });
 
 describe('getShoppingAddControls', () => {
-  it('enables free text and suggestions before any list exists', () => {
+  it('enables free-text add before any list exists', () => {
     const controls = getShoppingAddControls({
       listsReady: true,
       isSubmitting: false,
@@ -75,7 +75,6 @@ describe('getShoppingAddControls', () => {
     });
 
     expect(controls.canAddFreeText).toBe(true);
-    expect(controls.canSelectSuggestion).toBe(true);
     expect(controls.freeTextPlan?.kind).toBe('ensure-list-and-add');
   });
 
@@ -89,6 +88,5 @@ describe('getShoppingAddControls', () => {
     });
 
     expect(controls.canAddFreeText).toBe(false);
-    expect(controls.canSelectSuggestion).toBe(false);
   });
 });

@@ -1,4 +1,7 @@
-import { toShoppingComparisonKey, type ShoppingProduct } from '@nestra/contracts';
+import {
+  findRememberedShoppingProductIdByDraftName,
+  toShoppingComparisonKey,
+} from '@nestra/contracts';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -86,30 +89,19 @@ export function ShoppingAddProductSection({
   }
 
   function addFreeText() {
-    if (!addControls.canAddFreeText || addControls.freeTextPlan === null) {
-      return;
-    }
-
-    addPlan(addControls.freeTextPlan);
-  }
-
-  function addSuggestion(productId: string) {
-    if (!addControls.canSelectSuggestion) {
-      return;
-    }
-
-    const selectedPlan = planShoppingProductAdd({
-      selectedProductId: productId,
+    const selectedProductId = findRememberedShoppingProductIdByDraftName(draftName, suggestions);
+    const plan = planShoppingProductAdd({
+      selectedProductId,
       draftName,
       existingListId: targetList?.id ?? null,
       newListName,
     });
 
-    if (selectedPlan === null) {
+    if (!addControls.canAddFreeText || plan === null) {
       return;
     }
 
-    addPlan(selectedPlan);
+    addPlan(plan);
   }
 
   const errorMessage = getVisibleErrorMessage({
@@ -137,17 +129,11 @@ export function ShoppingAddProductSection({
             addProductLabel={t('addProductLabel')}
             addProductPlaceholder={t('addProductPlaceholder')}
             canAddFreeText={addControls.canAddFreeText}
-            canSelectSuggestion={addControls.canSelectSuggestion}
             draftName={draftName}
-            emptySuggestionsLabel={getEmptySuggestionsLabel(suggestionQueryText, suggestions, t)}
-            isLoadingSuggestions={suggestionsQuery.isPending}
             isSubmitting={addItemMutation.isPending}
             onAddFreeText={addFreeText}
-            onAddSuggestion={addSuggestion}
             onChangeDraftName={setDraftName}
-            suggestionActionLabel={(productName) => t('suggestionAction', { productName })}
             suggestions={suggestions}
-            suggestionsLabel={t('suggestionsLabel')}
           />
         </>
       )}
@@ -158,20 +144,6 @@ export function ShoppingAddProductSection({
       )}
     </View>
   );
-}
-
-function getEmptySuggestionsLabel(
-  suggestionQueryText: string,
-  suggestions: readonly ShoppingProduct[],
-  translate: (key: 'noMatches' | 'noRememberedProducts') => string,
-): string | null {
-  if (suggestions.length > 0) {
-    return null;
-  }
-
-  return suggestionQueryText.length === 0
-    ? translate('noRememberedProducts')
-    : translate('noMatches');
 }
 
 function getVisibleErrorMessage(input: {

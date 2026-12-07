@@ -20,6 +20,8 @@ export const enShopping = {
   defaultListName: 'Shopping list',
   addProductLabel: 'Product name',
   addProductPlaceholder: 'For example, eggs',
+  inlineCompletionHint:
+    '{{productName}}. Press Enter to accept the suggestion, then Enter again to add.',
   addProductAction: 'Add',
   suggestionsLabel: 'Suggestions',
   suggestionAction: 'Add {{productName}}',

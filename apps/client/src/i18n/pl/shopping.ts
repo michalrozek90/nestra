@@ -21,6 +21,8 @@ export const plShopping = {
   defaultListName: 'Lista zakupów',
   addProductLabel: 'Nazwa produktu',
   addProductPlaceholder: 'Na przykład jajka',
+  inlineCompletionHint:
+    '{{productName}}. Naciśnij Enter, żeby przyjąć podpowiedź, a potem Enter jeszcze raz, żeby dodać.',
   addProductAction: 'Dodaj',
   suggestionsLabel: 'Podpowiedzi',
   suggestionAction: 'Dodaj {{productName}}',
