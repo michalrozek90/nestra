@@ -8,7 +8,7 @@ import { IconButton, Menu, SegmentedButtons, Text } from 'react-native-paper';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { getResponsiveLayout } from '@/theme/breakpoints';
 import { sizes, spacing } from '@/theme/tokens';
@@ -79,7 +79,7 @@ export function ShoppingHomeSection({ userId }: { readonly userId: string }) {
         onValueChange={selectView}
         value={selectedView}
       />
-      {homeQuery.isPending ? <Loader accessibilityLabel={t('loading')} /> : null}
+      {homeQuery.isPending ? <PageLoader accessibilityLabel={t('loading')} /> : null}
       {showHomeLoadFailure ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>

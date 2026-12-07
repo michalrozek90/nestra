@@ -14,6 +14,7 @@ type ButtonProps = {
   readonly accessibilityLabel?: string;
   readonly isLoading?: boolean;
   readonly isFullWidth?: boolean;
+  readonly isCompact?: boolean;
 };
 
 export function Button({
@@ -24,13 +25,15 @@ export function Button({
   accessibilityLabel,
   isLoading = false,
   isFullWidth = false,
+  isCompact = false,
 }: ButtonProps) {
   const theme = useNestraTheme();
 
   return (
     <PaperButton
       accessibilityLabel={accessibilityLabel ?? label}
-      contentStyle={styles.content}
+      compact={isCompact}
+      contentStyle={[styles.content, isCompact ? styles.compactContent : null]}
       disabled={isDisabled || isLoading}
       labelStyle={styles.label}
       mode={variant === 'primary' ? 'contained' : 'outlined'}
@@ -51,6 +54,9 @@ const styles = StyleSheet.create({
   content: {
     minHeight: sizes.minimumTouchTarget,
     paddingHorizontal: spacing.xl,
+  },
+  compactContent: {
+    paddingHorizontal: spacing.xs,
   },
   fullWidth: {
     width: '100%',

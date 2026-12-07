@@ -7,7 +7,7 @@
       "shoppingModule",
       "shoppingListManagement"
     ],
-    "fixes": ["desktopGoogleAuthentication"]
+    "fixes": ["desktopGoogleAuthentication", "shoppingOtherCategoryLast"]
   },
   "released": [
     {

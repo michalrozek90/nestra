@@ -7,7 +7,7 @@ import { IconButton, Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { getSelectedLanguage } from '@/i18n/i18n';
@@ -70,7 +70,9 @@ export function ShoppingCatalogScreen({ userId }: { readonly userId: string }) {
           <Header title={t('shoppingCatalog.title')} />
         </View>
       </View>
-      {catalogQuery.isPending ? <Loader accessibilityLabel={t('shoppingCatalog.loading')} /> : null}
+      {catalogQuery.isPending ? (
+        <PageLoader accessibilityLabel={t('shoppingCatalog.loading')} />
+      ) : null}
       {catalogQuery.isError ? (
         <View style={styles.section}>
           <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>

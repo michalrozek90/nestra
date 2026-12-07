@@ -5,12 +5,14 @@ export const enShopping = {
   title: 'Shopping',
   addDescription: 'Add a product from memory, or type a new one.',
   description: 'Shop in the store or switch to edit mode to prepare the list.',
-  listRowsShoppingDescription: 'Swipe right or tap the checkmark when you buy a product.',
+  listRowsShoppingDescription:
+    'Use + and − to change quantity. Swipe right or tap the trash icon to remove a product.',
   listRowsEditDescription: 'Add products, change quantities, and remove rows without buying them.',
   modeShopping: 'Shop',
   modeEdit: 'Edit',
-  modeShoppingHint: 'Swipe right or use the checkmark to mark products as bought.',
-  modeEditHint: 'Swipe right or use delete to remove products with undo.',
+  modeShoppingHint:
+    'Use + and − for quantity. Remove products with a swipe right or the trash icon.',
+  modeEditHint: 'Swipe right or use the trash icon to remove products with undo.',
   emptyListShoppingDescription: 'Switch to edit mode to add products or apply a preset.',
   emptyListEnterEditMode: 'Prepare this list',
   addProductToList: 'Add a product',

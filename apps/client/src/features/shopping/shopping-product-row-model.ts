@@ -34,6 +34,19 @@ export function nextShoppingListQuantity(
   return quantity >= SHOPPING_LIST_QUANTITY_MAX ? null : quantity + 1;
 }
 
+export function buildShoppingListQuantityUpdate(
+  quantity: number,
+  direction: ShoppingQuantityDirection,
+): { readonly quantity: number } | null {
+  const nextQuantity = nextShoppingListQuantity(quantity, direction);
+
+  if (nextQuantity === null) {
+    return null;
+  }
+
+  return { quantity: nextQuantity };
+}
+
 export function getShoppingProductRowItemLayout(
   fontScale: number,
   _data: ArrayLike<unknown> | null | undefined,

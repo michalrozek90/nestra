@@ -5,13 +5,14 @@ export const plShopping = {
   title: 'Zakupy',
   addDescription: 'Dodaj produkt z pamięci albo wpisz nowy.',
   description: 'Kupuj w sklepie albo przełącz się na edycję, żeby przygotować listę.',
-  listRowsShoppingDescription: 'Przesuń w prawo lub stuknij ptaszek, gdy kupisz produkt.',
+  listRowsShoppingDescription:
+    'Użyj + i −, żeby zmienić ilość. Przesuń w prawo lub stuknij kosz, żeby usunąć produkt.',
   listRowsEditDescription:
     'Dodawaj produkty, zmieniaj ilości i usuwaj wiersze bez oznaczania ich jako kupione.',
   modeShopping: 'Zakupy',
   modeEdit: 'Edycja',
-  modeShoppingHint: 'Przesuń w prawo lub użyj ptaszka, żeby oznaczyć produkt jako kupiony.',
-  modeEditHint: 'Przesuń w prawo lub usuń produkt — możesz to cofnąć.',
+  modeShoppingHint: 'Użyj + i − dla ilości. Usuń produkt swipe’em w prawo albo ikoną kosza.',
+  modeEditHint: 'Przesuń w prawo lub użyj ikony kosza — możesz to cofnąć.',
   emptyListShoppingDescription:
     'Przełącz się na edycję, żeby dodać produkty albo zastosować szablon.',
   emptyListEnterEditMode: 'Przygotuj tę listę',
