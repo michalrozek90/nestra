@@ -14,6 +14,7 @@ import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
 import { getOrderedCategories } from './category-order';
+import { nextOpenedProfileIdAfterDialog } from './opened-profile-after-dialog';
 import { StoreCategoryOrder } from './store-category-order';
 import { StoreProfileListRow } from './store-profile-list-row';
 import { StoreProfileDialog, type StoreProfileDialogMode } from './store-profile-dialog';
@@ -55,16 +56,21 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
   }
 
   async function submitDialog(command: StoreProfileCommand) {
+    const visibleOpenedProfileId = openedProfile?.id;
     const change = await runCommand(command);
     if (!change) {
       return;
     }
 
-    if (change.kind === 'saved') {
-      setOpenedProfileId(change.profile.id);
-    } else if (change.kind === 'deleted') {
-      setOpenedProfileId(null);
-    }
+    setOpenedProfileId((openedProfileId) =>
+      nextOpenedProfileIdAfterDialog({
+        changeKind: change.kind,
+        changedProfileId: change.kind === 'saved' ? change.profile.id : change.profileId,
+        commandKind: command.kind,
+        openedProfileId,
+        visibleOpenedProfileId,
+      }),
+    );
     setDialog(null);
   }
 
@@ -118,7 +124,7 @@ export function StoreProfilesScreen({ userId }: { readonly userId: string }) {
             {profiles.length > 0 ? (
               <View
                 accessibilityLabel={t('storeProfiles.profiles')}
-                accessibilityRole="list"
+                accessibilityRole="radiogroup"
                 style={styles.profileList}
               >
                 {profiles.map((profile) => (

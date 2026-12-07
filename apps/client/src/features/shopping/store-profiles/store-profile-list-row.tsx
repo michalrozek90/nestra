@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, Surface, Text } from 'react-native-paper';
 
 import { radii, sizes, spacing, typography } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 
-import { storeProfileListRowAccessibilityLabels } from './store-profile-list-row-accessibility';
+import {
+  storeProfileListRowAccessibilityLabels,
+  storeProfileListRowSelectionState,
+} from './store-profile-list-row-accessibility';
 
 type StoreProfileListRowProps = {
   readonly defaultDescription?: string | undefined;
@@ -32,11 +36,13 @@ export function StoreProfileListRow({
   renameLabel,
 }: StoreProfileListRowProps) {
   const theme = useNestraTheme();
+  const [isFocused, setIsFocused] = useState(false);
   const accessibility = storeProfileListRowAccessibilityLabels({
     deleteLabel,
     profileName: name,
     renameLabel,
   });
+  const selection = storeProfileListRowSelectionState({ isDisabled, isSelected });
 
   return (
     <Surface
@@ -54,11 +60,14 @@ export function StoreProfileListRow({
       <View style={styles.row}>
         <Pressable
           accessibilityHint={isSelected ? openedProfileHint : undefined}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isDisabled, selected: isSelected }}
+          accessibilityRole={selection.accessibilityRole}
+          accessibilityState={selection.accessibilityState}
+          aria-checked={selection.ariaChecked}
           disabled={isDisabled}
+          onBlur={() => setIsFocused(false)}
+          onFocus={() => setIsFocused(true)}
           onPress={onSelect}
-          style={styles.selectArea}
+          style={[styles.selectArea, focusRingStyle(isFocused, theme.colors.onSurface)]}
         >
           <View style={styles.copy}>
             <Text style={styles.title}>{name}</Text>
@@ -86,6 +95,20 @@ export function StoreProfileListRow({
       </View>
     </Surface>
   );
+}
+
+function focusRingStyle(isFocused: boolean, focusColor: string) {
+  if (!isFocused) {
+    return null;
+  }
+
+  // Inset neutral ring stays off the primary selection border.
+  return {
+    outlineColor: focusColor,
+    outlineOffset: -spacing.xs,
+    outlineStyle: 'solid' as const,
+    outlineWidth: 2,
+  };
 }
 
 const styles = StyleSheet.create({
