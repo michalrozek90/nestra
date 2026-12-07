@@ -3,6 +3,7 @@ import {
   SHOPPING_PRODUCT_NAME_MAX_LENGTH,
   type ShoppingProduct,
 } from '@nestra/contracts';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from 'react-native-paper';
 
@@ -34,6 +35,7 @@ export function AddShoppingProductField({
   suggestions,
 }: AddShoppingProductFieldProps) {
   const theme = useNestraTheme();
+  const { t } = useTranslation('shopping');
   const inlineCompletion = getInlineShoppingProductCompletion(draftName, suggestions);
 
   function handleSubmitEditing() {
@@ -52,7 +54,7 @@ export function AddShoppingProductField({
           <View pointerEvents="none" style={styles.ghostLayer}>
             <Text ellipsizeMode="tail" numberOfLines={1} style={styles.ghostLine}>
               <Text style={styles.ghostSpacer}>{draftName}</Text>
-              <Text style={[styles.ghostSuffix, { color: theme.colors.onSurfaceVariant }]}>
+              <Text style={[styles.ghostLine, { color: theme.colors.onSurfaceVariant }]}>
                 {inlineCompletion.ghostSuffix}
               </Text>
             </Text>
@@ -62,7 +64,7 @@ export function AddShoppingProductField({
           accessibilityHint={
             inlineCompletion === null
               ? undefined
-              : `${inlineCompletion.fullName}. Press Enter to accept the suggestion, then Enter again to add.`
+              : t('inlineCompletionHint', { productName: inlineCompletion.fullName })
           }
           accessibilityLabel={addProductLabel}
           autoCapitalize="sentences"
@@ -107,10 +109,6 @@ const styles = StyleSheet.create({
   },
   ghostSpacer: {
     opacity: 0,
-  },
-  ghostSuffix: {
-    ...typography.body,
-    opacity: 0.55,
   },
   input: {
     zIndex: 1,
