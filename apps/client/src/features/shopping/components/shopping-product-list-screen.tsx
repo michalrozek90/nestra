@@ -6,7 +6,7 @@ import { Text } from 'react-native-paper';
 
 import { Button } from '@/components/button';
 import { Header } from '@/components/header';
-import { Loader } from '@/components/loader';
+import { PageLoader } from '@/components/page-loader';
 import { Screen } from '@/components/screen';
 import { spacing } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
@@ -306,7 +306,7 @@ export function ShoppingProductListSection({
         />
       ) : null}
       {isLoading ? (
-        <Loader accessibilityLabel={t('loading')} />
+        <PageLoader accessibilityLabel={t('loading')} />
       ) : showEmptyList ? (
         listQuery.data ? (
           <View style={styles.emptyListContent}>
