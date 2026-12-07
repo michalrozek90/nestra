@@ -29,12 +29,12 @@ export async function appendCategoryToOwnedStoreProfiles(
       FROM shopping_store_profiles AS profile
       INNER JOIN shopping_store_profile_categories AS other_entry
         ON other_entry.profile_id = profile.id
-       AND other_entry.category_id = $3
+       AND other_entry.category_id = $2
       WHERE entry.profile_id = profile.id
         AND profile.user_id = $1
         AND entry.position >= other_entry.position
     `,
-    [userId, categoryId, SHOPPING_OTHER_CATEGORY_ID],
+    [userId, SHOPPING_OTHER_CATEGORY_ID],
   );
   await entityManager.query(
     `

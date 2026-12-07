@@ -223,7 +223,8 @@ describe('shopping category persistence', { concurrency: false }, () => {
     const ownerCategories = await shoppingCategoriesService.listCategories(ownerId);
     const otherCategories = await shoppingCategoriesService.listCategories(otherUserId);
 
-    assertBuiltInCatalog(ownerCategories);
+    assert.equal(ownerCategories.length, SHOPPING_BUILT_IN_CATEGORY_KEYS.length + 1);
+    assertBuiltInCatalog(ownerCategories.filter((category) => category.kind === 'built_in'));
     assert.equal(ownerCategories.at(-1)?.id, SHOPPING_OTHER_CATEGORY_ID);
     assert.equal(ownerCategories.at(-2)?.id, customCategory.id);
     assert.equal(ownerCategories.at(-2)?.kind, 'custom');
