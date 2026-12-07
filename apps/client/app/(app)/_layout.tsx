@@ -10,6 +10,7 @@ import { getResponsiveLayout } from '@/theme/breakpoints';
 import { sizes } from '@/theme/tokens';
 import { useNestraTheme } from '@/theme/themes';
 import { useAuth } from '@/infrastructure/auth/auth-provider';
+import { applicationTabBackBehavior } from '@/infrastructure/navigation/application-tab-navigation';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -33,6 +34,7 @@ export default function ApplicationLayout() {
   return (
     <>
       <Tabs
+        backBehavior={applicationTabBackBehavior}
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: theme.colors.background },
