@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 
-import {
-  SHOPPING_BUILT_IN_CATEGORY_IDS,
-  SHOPPING_OTHER_CATEGORY_ID,
-  type ShoppingStoreProfile,
-} from '@nestra/contracts';
+import { SHOPPING_OTHER_CATEGORY_ID, type ShoppingStoreProfile } from '@nestra/contracts';
 import { Client } from 'pg';
 import { DataSource } from 'typeorm';
 
@@ -172,15 +168,16 @@ describe('shopping store profile persistence', { concurrency: false }, () => {
       '  Lidl   extra ',
     );
     assert.equal(createdProfile.name, 'Lidl extra');
-    assert.equal(createdProfile.categoryIds.at(-1), firstCategory.id);
-    assert.equal(createdProfile.categoryIds.at(-2), SHOPPING_BUILT_IN_CATEGORY_IDS.other);
+    assert.equal(createdProfile.categoryIds.at(-1), SHOPPING_OTHER_CATEGORY_ID);
+    assert.equal(createdProfile.categoryIds.at(-2), firstCategory.id);
 
     const secondCategory = await shoppingCategoriesService.createCategory(ownerId, 'Checkout');
     const appendedProfile = await shoppingStoreProfilesService.getProfile(
       ownerId,
       createdProfile.id,
     );
-    assert.equal(appendedProfile.categoryIds.at(-1), secondCategory.id);
+    assert.equal(appendedProfile.categoryIds.at(-1), SHOPPING_OTHER_CATEGORY_ID);
+    assert.equal(appendedProfile.categoryIds.at(-2), secondCategory.id);
 
     const orderBeforeRename = appendedProfile.categoryIds;
     await shoppingCategoriesService.renameCategory(ownerId, secondCategory.id, 'Front checkout');
@@ -193,7 +190,7 @@ describe('shopping store profile persistence', { concurrency: false }, () => {
     const otherFirst = await shoppingStoreProfilesService.replaceOrder(ownerId, createdProfile.id, {
       categoryIds: [...moveCategoryFirst(renamedProfile, SHOPPING_OTHER_CATEGORY_ID)],
     });
-    assert.equal(otherFirst.categoryIds[0], SHOPPING_OTHER_CATEGORY_ID);
+    assert.equal(otherFirst.categoryIds.at(-1), SHOPPING_OTHER_CATEGORY_ID);
 
     await shoppingCategoriesService.deleteCategory(ownerId, secondCategory.id);
     const withoutDeletedCategory = await shoppingStoreProfilesService.getProfile(
@@ -201,7 +198,7 @@ describe('shopping store profile persistence', { concurrency: false }, () => {
       createdProfile.id,
     );
     assert.equal(withoutDeletedCategory.categoryIds.includes(secondCategory.id), false);
-    assert.equal(withoutDeletedCategory.categoryIds[0], SHOPPING_OTHER_CATEGORY_ID);
+    assert.equal(withoutDeletedCategory.categoryIds.at(-1), SHOPPING_OTHER_CATEGORY_ID);
     assert.equal(withoutDeletedCategory.categoryIds.length, otherFirst.categoryIds.length - 1);
 
     await assert.rejects(

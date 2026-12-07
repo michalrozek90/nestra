@@ -86,6 +86,12 @@ export {
   type UpdateShoppingCategory,
 } from './shopping/shopping-category.schema';
 export {
+  compareShoppingCategoriesForDisplay,
+  ensureShoppingOtherCategoryLast,
+  sortShoppingCategoriesForDisplay,
+  sortShoppingCategoryIdsForDisplay,
+} from './shopping/shopping-category-display-order';
+export {
   rankRememberedShoppingProducts,
   resolveShoppingProductAddition,
   SHOPPING_PRODUCT_SUGGESTION_LIMIT,

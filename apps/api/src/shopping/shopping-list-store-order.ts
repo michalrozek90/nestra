@@ -1,6 +1,8 @@
+import { sortShoppingCategoryIdsForDisplay } from '@nestra/contracts';
 import { In, IsNull, type EntityManager } from 'typeorm';
 
 import { ShoppingCategoryEntity } from './entities/shopping-category.entity';
+import { mapShoppingCategoryEntity } from './shopping-category-entity-map';
 import { ShoppingListItemEntity } from './entities/shopping-list-item.entity';
 import { ShoppingListEntity } from './entities/shopping-list.entity';
 import { ShoppingProductEntity } from './entities/shopping-product.entity';
@@ -268,7 +270,7 @@ async function listDefaultCategoryIds(
     .addOrderBy('category.id', 'ASC')
     .getMany();
 
-  return categories.map((category) => category.id);
+  return sortShoppingCategoryIdsForDisplay(categories.map(mapShoppingCategoryEntity));
 }
 
 async function listOwnedProfileCategoryIds(
