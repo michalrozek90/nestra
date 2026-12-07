@@ -36,27 +36,32 @@ export function RememberedProductRow({
 
   return (
     <View style={styles.row}>
-      <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
-        {product.name}
-      </Text>
+      <View style={styles.nameContainer}>
+        <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
+          {product.name}
+        </Text>
+      </View>
       <View style={styles.actions}>
         <IconButton
           accessibilityLabel={accessibility.rename}
           disabled={isDisabled}
           icon="pencil"
           onPress={onRename}
+          style={styles.actionButton}
         />
         <IconButton
           accessibilityLabel={accessibility.changeCategory}
           disabled={isDisabled}
           icon="tag"
           onPress={onChangeCategory}
+          style={styles.actionButton}
         />
         <IconButton
           accessibilityLabel={accessibility.remove}
           disabled={isDisabled}
           icon="delete"
           onPress={onRemove}
+          style={styles.actionButton}
         />
       </View>
     </View>
@@ -64,22 +69,32 @@ export function RememberedProductRow({
 }
 
 const styles = StyleSheet.create({
+  actionButton: {
+    height: sizes.minimumTouchTarget,
+    margin: 0,
+    width: sizes.minimumTouchTarget,
+  },
   actions: {
     alignItems: 'center',
     flexDirection: 'row',
     flexShrink: 0,
-    marginHorizontal: -spacing.sm,
   },
   name: {
-    flex: 1,
     flexShrink: 1,
+  },
+  nameContainer: {
+    flex: 1,
+    justifyContent: 'center',
     minHeight: sizes.minimumTouchTarget,
-    textAlignVertical: 'center',
+    minWidth: 0,
+    overflow: 'hidden',
+    paddingRight: spacing.sm,
   },
   row: {
     alignItems: 'center',
+    alignSelf: 'stretch',
     flexDirection: 'row',
-    gap: spacing.sm,
     minHeight: sizes.minimumTouchTarget,
+    overflow: 'hidden',
   },
 });
